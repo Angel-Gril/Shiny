@@ -2,7 +2,7 @@
 
 `www.shinyapi.com.conf`维护www的HTTP/HTTPS入口，永久以308跳转至`https://shinyapi.com$request_uri`，保留路径、查询与请求方法。它不加载门户或New API的前端include，因此门户/控制台更新无需覆盖此文件。
 
-部署到`/etc/nginx/sites-available/www.shinyapi.com`，从`sites-enabled`链接启用。主域名与api子域继续使用原证书；www使用独立的`/etc/letsencrypt/live/www.shinyapi.com/`证书和续期配置，不提交证书或私钥。
+部署到`/etc/nginx/sites-available/www.shinyapi.com`，从`sites-enabled`链接启用。主域名使用 `/etc/letsencrypt/live/shinyapi.com/` 证书；www使用独立的`/etc/letsencrypt/live/www.shinyapi.com/`证书和续期配置，不提交证书或私钥。
 
 首次部署先只启用文件中的HTTP server块，确认公网`/.well-known/acme-challenge/`可读取`/var/www/certbot`里的随机验证文件，再执行：
 
@@ -21,7 +21,9 @@ certbot renew --cert-name www.shinyapi.com --dry-run --run-deploy-hooks --non-in
 
 验收期间记录主站/api配置与原证书摘要，以及四个后台服务PID，确认它们不随此入口更新而改变。回滚只停用www的独立vhost并检查/重载Nginx；保留证书以便恢复，不恢复数据库或前端版本。私有部署回执位于`/root/shiny-maintenance/www-https-20261019/`。
 
-## 主站、API 与 RU 响应头
+## 主站与 RU 响应头
+
+独立的 `api.shinyapi.com` 入口已退役；OpenAI 兼容客户端统一使用 `https://shinyapi.com/v1`。主域名证书与自动续期只覆盖主域名，不再依赖 API 子域 DNS。保留历史发布记录中的域名用于追溯，不据此恢复旧入口。
 
 `shiny-security-headers-map.conf` 安装到 `/etc/nginx/conf.d/`（http 上下文）；`shiny-security-headers.conf` 与 `shiny-security-csp.conf` 安装到 `/etc/nginx/snippets/`。只在需要的虚拟主机和 location 引用，其他后台服务使用原配置。
 
@@ -37,6 +39,6 @@ Nginx 1.24 的 `add_header` **只在当前层没有任何 add_header 时继承**
 python3 ops/nginx/security-headers.py --input /path/to/current.conf --output /path/to/candidate.conf
 ```
 
-需要处理三个 vhost，以及主站当前引用的门户和控制台 location include。转换器保留缓存、SEO、自定义响应头、代理、限流和历史静态资源回退；遇到不支持的含响应头上下文（例如 `if`）会失败，需人工审查。它不是完整的 Nginx 语法解析器，生成结果仍必须用实际 Nginx 执行 `nginx -t`。不要直接改写历史不可变 release：将新 location include 放入独立配置目录，再修改 vhost 引用。
+需要处理主站和 RU 的两个 vhost，以及主站当前引用的门户和控制台 location include。转换器保留缓存、SEO、自定义响应头、代理、限流和历史静态资源回退；遇到不支持的含响应头上下文（例如 `if`）会失败，需人工审查。它不是完整的 Nginx 语法解析器，生成结果仍必须用实际 Nginx 执行 `nginx -t`。不要直接改写历史不可变 release：将新 location include 放入独立配置目录，再修改 vhost 引用。
 
-后续更新门户或控制台时，从当前生效 include 生成候选，并再次运行转换器，避免新发布遗漏这些引用。先以独立的回环监听验证，再切换；执行 `nginx -t` 成功后才 `systemctl reload nginx`。检查 HTTP 跳转、HTTPS 页面、当前/历史脚本和 CSS、401/404/413/5xx、流式响应、附件隔离，以及手机/桌面的登录和 Turnstile。不要通过测试发送真实支付、邮件或付费模型请求。回滚只恢复三个 vhost 的备份和新增公共配置，检查后 reload，不重启应用或恢复数据库。
+后续更新门户或控制台时，从当前生效 include 生成候选，并再次运行转换器，避免新发布遗漏这些引用。先以独立的回环监听验证，再切换；执行 `nginx -t` 成功后才 `systemctl reload nginx`。检查 HTTP 跳转、HTTPS 页面、当前/历史脚本和 CSS、401/404/413/5xx、流式响应、附件隔离，以及手机/桌面的登录和 Turnstile。不要通过测试发送真实支付、邮件或付费模型请求。回滚只恢复受影响 vhost 的备份和新增公共配置，检查后 reload，不重启应用或恢复数据库。
