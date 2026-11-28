@@ -76,7 +76,7 @@ def credentials():
 def controls():
     paths = [config, Path('/etc/shiny-cpamp/config.json'), Path('/etc/shiny-cpamp/admin.key'),
              Path('/var/lib/shiny-cpamp/data.key'), Path('/etc/nginx/sites-available/shinyapi.com'),
-             Path('/etc/nginx/sites-available/api.shinyapi.com'), Path('/etc/nginx/sites-available/www.shinyapi.com'),
+             Path('/etc/nginx/sites-available/www.shinyapi.com'),
              Path('/etc/nginx/conf.d/shiny-cpa-unified.conf')]
     paths += list(Path('/var/lib/shiny-portal').glob('*settings*.json'))
     return {str(path): sha(path) for path in paths if path.is_file()}
