@@ -457,7 +457,7 @@ func appendHostedPaymentMethods(payMethods []map[string]string) []map[string]str
 	}
 	names := map[string]string{"cispay": "cisPay", "lianlian": "LianLian", "nowpayments": "Crypto · NOWPayments", "paypal": "PayPal", "zpay": "ZPAY",
 		setting.HostedProviderCreem: "Creem", setting.HostedProviderPancake: "Waffo Pancake", "platega": "Platega",
-		"freekassa": "FreeKassa", "lava": "Lava.top", "cryptocloud": "TryBit", "oxapay": "OxaPay", "apirone": "Apirone"}
+		"freekassa": "FreeKassa", "lava": "Lava.top", "cryptocloud": "TryBit", "oxapay": "OxaPay", "apirone": "Apirone", "cashera": "Cashera"}
 	for _, provider := range setting.HostedPaymentProviders {
 		cfg := settings[provider]
 		if setting.HostedPaymentSelected(provider) && cfg.Enabled && cfg.AcceptNew && cfg.Validate(provider) == nil && cfg.Environment == setting.HostedPaymentsEnvironment() {

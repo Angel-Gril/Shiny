@@ -7733,6 +7733,10 @@
     "By clicking sign in, you agree to our": "ログインすると、次の文書に同意したものとみなされます：",
     "By creating an account, you agree to our": "アカウントを作成すると、次の文書に同意したものとみなされます：",
     "Human verification could not load. Check your connection and retry.": "認証を読み込めません。接続を確認して再試行してください。",
-    "Retry verification": "認証を再試行"
+    "Retry verification": "認証を再試行",
+    "Cashera API key (pk_)": "Cashera APIキー（pk_）",
+    "Cashera callback secret (X-Secret)": "Cashera通知シークレット（X-Secret）",
+    "Cashera payment method (optional)": "Cashera支払方法（任意）",
+    "Cashera charges RUB for each top-up; no product catalog is needed. Leave payment method blank for hosted selection, or use sbp, card, mastercard, crypto or cryptobot. Card payments require at least 50 RUB. Enable callbacks and set X-Secret in the merchant dashboard; payments are credited only after an authenticated status check.": "CasheraはチャージごとにRUBで決済し、商品カタログは不要です。支払方法を空欄にすると決済画面で選択できます。指定値はsbp、card、mastercard、crypto、cryptobotです。cardは最低50 RUBです。管理画面で通知とX-Secretを設定してください。APIによる支払確認後に残高へ反映します。"
   }
 }

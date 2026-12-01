@@ -27,6 +27,7 @@ import (
 	"github.com/QuantumNous/new-api/model"
 	"github.com/QuantumNous/new-api/setting"
 	"github.com/golang-jwt/jwt/v5"
+	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
 
@@ -38,6 +39,144 @@ func (transport hostedTestTransport) RoundTrip(req *http.Request) (*http.Respons
 
 func hostedTestResponse(body string) *http.Response {
 	return &http.Response{StatusCode: http.StatusOK, Header: http.Header{}, Body: io.NopCloser(strings.NewReader(body))}
+}
+
+func TestHostedCasheraCreatesMinorUnitQuoteAndRecoversByExternalID(t *testing.T) {
+	cfg := setting.DefaultHostedPaymentConfig("cashera")
+	cfg.Enabled, cfg.AcceptNew = true, true
+	cfg.APIKey, cfg.WebhookSecret = "pk_fixture_cashera", "fixture-cashera-secret"
+	cfg.CheckoutHosts = []string{"pay.cashera.cash"}
+	require.NoError(t, cfg.Validate("cashera"))
+	require.Equal(t, "RUB", cfg.Currency)
+	require.Equal(t, "live", cfg.Environment)
+	client := NewHostedPaymentClient("cashera", cfg)
+	order := &model.HostedPayment{TradeNo: "HP-fixture", Amount: "123.45", Currency: "RUB"}
+	options := HostedCheckoutOptions{ReturnURL: "https://ru.example.com/wallet", WebhookURL: "https://ru.example.com/api/payments/cashera/webhook/live"}
+	client.HTTP.Transport = hostedTestTransport(func(req *http.Request) (*http.Response, error) {
+		require.Equal(t, "api.cashera.cash", req.URL.Host)
+		require.Equal(t, cfg.APIKey, req.Header.Get("X-Api-Key"))
+		require.Empty(t, req.Header.Get("X-Secret"), "webhook secret is not sent on merchant API requests")
+		if req.Method == http.MethodPost {
+			require.Equal(t, "/api/v1/integration/transactions", req.URL.Path)
+			var body map[string]any
+			require.NoError(t, common.DecodeJson(req.Body, &body))
+			require.Equal(t, float64(12345), body["amount"])
+			require.Equal(t, "RUB", body["currency"])
+			require.Equal(t, order.TradeNo, body["external_id"])
+			require.Equal(t, options.WebhookURL, body["callback_url"])
+			require.Equal(t, options.ReturnURL, body["success_url"])
+			require.NotContains(t, body, "payment_method", "blank selects the hosted method chooser")
+			return hostedTestResponse(`{"type":"deposit","uuid":"019ad028-2100-7000-8000-000000000002","external_id":"HP-fixture","status":"pending","amount":12345,"currency":"RUB","payment_method":null,"payment_url":"https://pay.cashera.cash/fixture"}`), nil
+		}
+		require.Equal(t, "/api/v1/integration/transactions/by-external-id/HP-fixture", req.URL.Path)
+		return hostedTestResponse(`{"type":"deposit","uuid":"019ad028-2100-7000-8000-000000000002","external_id":"HP-fixture","status":"paid","amount":12345,"currency":"RUB","payment_method":"sbp","net_amount":11500}`), nil
+	})
+	checkout, err := client.Create(context.Background(), order, options)
+	require.NoError(t, err)
+	require.Equal(t, "https://pay.cashera.cash/fixture", checkout.URL)
+	result, err := client.Query(context.Background(), order, "", "")
+	require.NoError(t, err)
+	assert.True(t, result.Paid)
+	assert.Equal(t, "123.45", result.Amount, "use requested amount, not merchant net proceeds")
+	assert.Equal(t, checkout.RemoteID, result.RemoteID)
+	for _, amount := range []string{"-1", "0", "1.001"} {
+		invalid := *order
+		invalid.Amount = amount
+		_, err := client.Create(context.Background(), &invalid, options)
+		require.Error(t, err)
+	}
+	client.Config.PaymentMethod = "card"
+	order.Amount = "49.99"
+	_, err = client.Create(context.Background(), order, options)
+	require.Error(t, err, "card minimum is 50 RUB")
+}
+
+func TestHostedCasheraRejectsWrongQueryFactsAndAuthenticatesCallbacks(t *testing.T) {
+	cfg := setting.DefaultHostedPaymentConfig("cashera")
+	cfg.APIKey, cfg.WebhookSecret = "pk_fixture_cashera", "fixture-cashera-secret"
+	client := NewHostedPaymentClient("cashera", cfg)
+	order := &model.HostedPayment{TradeNo: "HP-fixture", Amount: "123.45", Currency: "RUB"}
+	id := "019ad028-2100-7000-8000-000000000002"
+	for _, test := range []struct{ name, response string }{
+		{"amount", `{"type":"deposit","uuid":"` + id + `","external_id":"HP-fixture","status":"paid","amount":12346,"currency":"RUB"}`},
+		{"currency", `{"type":"deposit","uuid":"` + id + `","external_id":"HP-fixture","status":"paid","amount":12345,"currency":"USD"}`},
+		{"order", `{"type":"deposit","uuid":"` + id + `","external_id":"HP-other","status":"paid","amount":12345,"currency":"RUB"}`},
+		{"remote ID", `{"type":"deposit","uuid":"019ad028-2100-7000-8000-000000000003","external_id":"HP-fixture","status":"paid","amount":12345,"currency":"RUB"}`},
+		{"missing amount", `{"type":"deposit","uuid":"` + id + `","external_id":"HP-fixture","status":"paid","currency":"RUB"}`},
+		{"unknown status", `{"type":"deposit","uuid":"` + id + `","external_id":"HP-fixture","status":"success","amount":12345,"currency":"RUB"}`},
+		{"withdrawal", `{"type":"withdraw","uuid":"` + id + `","external_id":"HP-fixture","status":"paid","amount":12345,"currency":"RUB"}`},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			client.HTTP.Transport = hostedTestTransport(func(req *http.Request) (*http.Response, error) {
+				require.Equal(t, "/api/v1/integration/transactions/"+id, req.URL.Path)
+				return hostedTestResponse(test.response), nil
+			})
+			_, err := client.Query(context.Background(), order, id, "")
+			require.Error(t, err)
+		})
+	}
+	headers := http.Header{"X-Api-Key": {cfg.APIKey}, "X-Secret": {cfg.WebhookSecret}}
+	for _, status := range []string{"pending", "canceled", "failed", "expired", "refunded", "chargeback", "paid"} {
+		body := []byte(`{"event":"transaction.status_updated","transaction":{"type":"deposit","uuid":"` + id + `","external_id":"HP-fixture","status":"` + status + `","amount":12345,"currency":"RUB"}}`)
+		event, err := client.VerifyWebhook(context.Background(), body, headers)
+		require.NoError(t, err)
+		if status == "paid" {
+			require.NotNil(t, event)
+			assert.True(t, event.ExpectsPaid)
+			assert.Equal(t, order.TradeNo, event.Reference)
+		} else {
+			assert.Nil(t, event)
+		}
+		_, err = client.VerifyWebhook(context.Background(), body, http.Header{})
+		require.Error(t, err)
+		client.HTTP.Transport = hostedTestTransport(func(*http.Request) (*http.Response, error) {
+			return hostedTestResponse(`{"type":"deposit","uuid":"` + id + `","external_id":"HP-fixture","status":"` + status + `","amount":12345,"currency":"RUB"}`), nil
+		})
+		result, err := client.Query(context.Background(), order, id, "")
+		require.NoError(t, err)
+		assert.Equal(t, status == "paid", result.Paid, "refund/chargeback and late non-paid states never become a new credit")
+	}
+	event, err := client.VerifyWebhook(context.Background(), []byte(`{"event":"webhook.test"}`), headers)
+	require.NoError(t, err)
+	assert.Nil(t, event)
+}
+
+func TestHostedCasheraPinsCheckoutHostsAndOnlyUsesApprovedLiveMethods(t *testing.T) {
+	cfg := setting.DefaultHostedPaymentConfig("cashera")
+	cfg.Enabled, cfg.APIKey, cfg.WebhookSecret = true, "pk_fixture_cashera", "fixture-cashera-secret"
+	cfg.CheckoutHosts = []string{"checkout.merchant.example"}
+	client := NewHostedPaymentClient("cashera", cfg)
+	order := &model.HostedPayment{TradeNo: "HP-fixture", Amount: "50.00", Currency: "RUB"}
+	options := HostedCheckoutOptions{ReturnURL: "https://ru.example.com/wallet", WebhookURL: "https://ru.example.com/callback"}
+	checkoutURL := "https://checkout.merchant.example/pay/fixture"
+	client.HTTP.Transport = hostedTestTransport(func(req *http.Request) (*http.Response, error) {
+		var body map[string]any
+		require.NoError(t, common.DecodeJson(req.Body, &body))
+		require.Equal(t, "sbp", body["payment_method"])
+		return hostedTestResponse(`{"type":"deposit","uuid":"019ad028-2100-7000-8000-000000000002","external_id":"HP-fixture","status":"pending","amount":5000,"currency":"RUB","payment_url":"` + checkoutURL + `"}`), nil
+	})
+	client.Config.PaymentMethod = "sbp"
+	checkout, err := client.Create(context.Background(), order, options)
+	require.NoError(t, err)
+	assert.Equal(t, checkoutURL, checkout.URL)
+	for _, invalid := range []string{"https://unapproved.example/pay", "http://checkout.merchant.example/pay", "checkout.merchant.example/pay"} {
+		checkoutURL = invalid
+		_, err = client.Create(context.Background(), order, options)
+		require.Error(t, err)
+	}
+	for _, method := range []string{"", "sbp", "card", "mastercard", "crypto", "cryptobot"} {
+		cfg.PaymentMethod = method
+		require.NoError(t, cfg.Validate("cashera"))
+	}
+	cfg.PaymentMethod = "unknown"
+	require.Error(t, cfg.Validate("cashera"))
+	cfg.PaymentMethod, cfg.Currency = "sbp", "USD"
+	require.Error(t, cfg.Validate("cashera"))
+	cfg.Currency, cfg.Environment = "RUB", "test"
+	require.Error(t, cfg.Validate("cashera"))
+	client.Config.Environment = "test"
+	_, err = client.Create(context.Background(), order, options)
+	require.ErrorContains(t, err, "sandbox")
 }
 
 func TestHostedCisPayUsesShopHeadersAndChecksInvoiceAndWebhook(t *testing.T) {

@@ -82,6 +82,7 @@ export const PAYMENT_METHOD_NAMES: Record<string, string> = {
   cryptocloud: 'CryptoCloud / Trybit',
   oxapay: 'OxaPay',
   apirone: 'Apirone',
+  cashera: 'Cashera',
 }
 
 /**

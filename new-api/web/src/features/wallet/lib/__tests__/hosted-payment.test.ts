@@ -40,6 +40,7 @@ describe('native hosted payment routing', () => {
     'cryptocloud',
     'oxapay',
     'apirone',
+    'cashera',
   ])('quotes %s through the managed RU payment endpoint', async (provider) => {
     const post = vi
       .spyOn(api, 'post')

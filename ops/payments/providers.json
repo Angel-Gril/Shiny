@@ -242,6 +242,40 @@
         "https://apirone.com/docs/service/",
         "https://apirone.com/docs/rate/"
       ]
+    },
+    {
+      "id": "cashera",
+      "name": "Cashera",
+      "source": "new-api/service/payment_cashera.go",
+      "protocol": "integration_rest_v1_x_api_key_rub_minor_units",
+      "notification_verification": "static_x_api_key_and_x_secret_plus_authoritative_query",
+      "webhook_method": "POST",
+      "webhook_success_body": "OK",
+      "checkout_environments": [
+        "live"
+      ],
+      "callback_environments": [
+        "live"
+      ],
+      "methods": [
+        "hosted_selection",
+        "sbp",
+        "card",
+        "mastercard",
+        "crypto",
+        "cryptobot"
+      ],
+      "currencies": [
+        "RUB"
+      ],
+      "credit_event": "transaction.status_updated",
+      "credit_status": "paid",
+      "notes": "Default disabled. No documented public sandbox. No product catalog. Query requested amount, not gross/net or USDT settlement. Merchant approval and small real payment acceptance remain required.",
+      "docs": [
+        "https://docs.cashera.cash/payments/create",
+        "https://docs.cashera.cash/webhooks/verify",
+        "https://docs.cashera.cash/payments/by-external-id"
+      ]
     }
   ],
   "existing_integrations": [

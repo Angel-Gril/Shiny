@@ -1,6 +1,6 @@
 # RU 原生国际支付候选接入
 
-本分支 `new-api/` 已提供 13 个可独立启用、默认关闭的托管钱包支付接入。当前预选为国际结账 **Creem / Waffo Pancake**，以及加密支付 **TryBit（原 CryptoCloud）/ NOWPayments / OxaPay / Apirone**；cisPay、Platega、FreeKassa、Lava.top、连连、PayPal 和 ZPAY 保留为备选。[支付模块分组](../payments/README.md) 保存供应商清单和部署组合。商户提供收银台，RU New API 负责创单、通知验证、官方查单和余额入账；不需要另建第三方支付平台、进程或 `pay-ru` 子域名。
+本分支 `new-api/` 已提供 14 个可独立启用、默认关闭的托管钱包支付接入。当前预选为国际结账 **Creem / Waffo Pancake**，以及加密支付 **TryBit（原 CryptoCloud）/ NOWPayments / OxaPay / Apirone**；cisPay、Platega、FreeKassa、Lava.top、连连、PayPal 和 ZPAY 保留为备选。[支付模块分组](../payments/README.md) 保存供应商清单和部署组合。商户提供收银台，RU New API 负责创单、通知验证、官方查单和余额入账；不需要另建第三方支付平台、进程或 `pay-ru` 子域名。
 
 ```text
 ru.shinyapi.com/wallet → RU New API 创单 → 支付商托管收银台
@@ -191,3 +191,7 @@ RU 收款、赠送、客户消费和主站内部服务账号消耗应分别统�
 - [Apirone Invoice](https://apirone.com/docs/invoices/)、[授权](https://apirone.com/docs/authorization/)、[回调](https://apirone.com/docs/callbacks/)、[币精度](https://apirone.com/docs/service/)、[实时汇率](https://apirone.com/docs/rate/)。
 - [Platega](https://docs.platega.io/)、[FreeKassa](https://docs.freekassa.net/)、[Lava.top](https://developers.lava.top/en)。
 - [OWASP 支付集成](https://cheatsheetseries.owasp.org/cheatsheets/Third_Party_Payment_Gateway_Integration_Cheat_Sheet.html)、[认证](https://cheatsheetseries.owasp.org/cheatsheets/Authentication_Cheat_Sheet.html)、[会话](https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html)。
+
+## Cashera
+
+新增可选 RUB 余额充值模块，复用原生支付和钱包账本，不需要商品目录。配置入口、静态双 header 回调鉴权与再次查单、可选支付方式、仅 live 和商户验收限制详见 [Cashera 接入说明](../payments/cashera.md)。该模块默认关闭，不改变原有支付商或生产收款设置。

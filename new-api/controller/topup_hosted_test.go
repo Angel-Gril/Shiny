@@ -700,7 +700,7 @@ func TestHostedFreeKassaSignsIncreasingRequestsAndAcknowledgesOnlyVerifiedPaymen
 }
 
 func TestHostedNewProvidersKeepDefaultsDisabledAndValidateMerchantInputs(t *testing.T) {
-	for _, provider := range []string{setting.HostedProviderCreem, setting.HostedProviderPancake, "platega", "freekassa", "lava", "cryptocloud", "oxapay", "apirone"} {
+	for _, provider := range []string{setting.HostedProviderCreem, setting.HostedProviderPancake, "platega", "freekassa", "lava", "cryptocloud", "oxapay", "apirone", "cashera"} {
 		t.Run(provider, func(t *testing.T) {
 			cfg := setting.DefaultHostedPaymentConfig(provider)
 			require.False(t, cfg.Enabled)
@@ -718,6 +718,8 @@ func TestHostedNewProvidersKeepDefaultsDisabledAndValidateMerchantInputs(t *test
 				cfg.MerchantID, cfg.StoreID, cfg.ProductID, cfg.PrivateKey = "MER_fixture", "STO_fixture", "PROD_fixture", "fixture-key"
 			case "freekassa":
 				cfg.MerchantID, cfg.PaymentMethod = "777", "44"
+			case "cashera":
+				cfg.APIKey = "pk_fixture_cashera"
 			case "apirone":
 				cfg.AccountID, cfg.APIKey, cfg.WebhookSecret = "apr-00000000000000000000000000000001", "fixture-transfer-key", strings.Repeat("w", 32)
 			}
@@ -741,6 +743,85 @@ func TestHostedNewProvidersKeepDefaultsDisabledAndValidateMerchantInputs(t *test
 	providers, err := setting.SelectedHostedPaymentProviders()
 	require.NoError(t, err)
 	require.Len(t, providers, 6)
+}
+
+func TestHostedCasheraVerifiesSavedQuoteAndCreditsLatePaidOnce(t *testing.T) {
+	hostedControllerFixture(t)
+	previousTransport, previousAddress, previousDisplay := http.DefaultTransport, system_setting.ServerAddress, operation_setting.GetGeneralSetting().QuotaDisplayType
+	t.Cleanup(func() {
+		http.DefaultTransport, system_setting.ServerAddress = previousTransport, previousAddress
+		operation_setting.GetGeneralSetting().QuotaDisplayType = previousDisplay
+	})
+	system_setting.ServerAddress = "https://ru.example.com"
+	operation_setting.GetGeneralSetting().QuotaDisplayType = operation_setting.QuotaDisplayTypeUSD
+	cfg := setting.DefaultHostedPaymentConfig("cashera")
+	cfg.Enabled, cfg.AcceptNew, cfg.UnitPrice = true, true, "90"
+	cfg.APIKey, cfg.WebhookSecret = "pk_fixture_cashera", "fixture-cashera-secret"
+	cfg.CheckoutHosts = []string{"pay.cashera.cash"}
+	raw, err := common.Marshal(setting.HostedPaymentSettings{"cashera": cfg})
+	require.NoError(t, err)
+	require.NoError(t, model.UpdateOptionsBulk(map[string]string{setting.HostedPaymentOption: string(raw)}))
+	user := model.User{Username: "cashera-buyer", Group: "default", Status: common.UserStatusEnabled, Quota: 50}
+	require.NoError(t, model.DB.Create(&user).Error)
+	tradeNo, status, minor := "", "pending", int64(90000)
+	id := "019ad028-2100-7000-8000-000000000002"
+	http.DefaultTransport = hostedControllerTransport(func(req *http.Request) (*http.Response, error) {
+		require.Equal(t, "api.cashera.cash", req.URL.Host)
+		require.Equal(t, cfg.APIKey, req.Header.Get("X-Api-Key"))
+		if req.Method == http.MethodPost {
+			var body map[string]any
+			require.NoError(t, common.DecodeJson(req.Body, &body))
+			tradeNo = body["external_id"].(string)
+			require.Equal(t, float64(90000), body["amount"], "10 USD credit costs 900 RUB at the saved merchant rate")
+			require.Equal(t, "https://ru.example.com/api/payments/cashera/webhook/live", body["callback_url"])
+		}
+		body := fmt.Sprintf(`{"uuid":%q,"type":"deposit","external_id":%q,"status":%q,"amount":%d,"currency":"RUB","payment_url":"https://pay.cashera.cash/fixture"}`, id, tradeNo, status, minor)
+		return &http.Response{StatusCode: 200, Header: http.Header{}, Body: io.NopCloser(strings.NewReader(body))}, nil
+	})
+	response := httptest.NewRecorder()
+	ctx, _ := gin.CreateTestContext(response)
+	ctx.Params = gin.Params{{Key: "provider", Value: "cashera"}}
+	ctx.Request = httptest.NewRequest(http.MethodPost, "/pay", strings.NewReader(`{"amount":10}`))
+	ctx.Set("id", user.Id)
+	RequestHostedPay(ctx)
+	require.Contains(t, response.Body.String(), `"checkout_url":"https://pay.cashera.cash/fixture"`)
+	order, err := model.GetHostedPayment(tradeNo)
+	require.NoError(t, err)
+	assert.Equal(t, "900.00", order.Amount)
+	callback := func(callbackStatus, secret string) *httptest.ResponseRecorder {
+		response := httptest.NewRecorder()
+		ctx, _ := gin.CreateTestContext(response)
+		ctx.Params = gin.Params{{Key: "provider", Value: "cashera"}, {Key: "env", Value: "live"}}
+		body := fmt.Sprintf(`{"event":"transaction.status_updated","transaction":{"uuid":%q,"type":"deposit","external_id":%q,"status":%q,"amount":90000,"currency":"RUB"}}`, id, tradeNo, callbackStatus)
+		ctx.Request = httptest.NewRequest(http.MethodPost, "/callback", strings.NewReader(body))
+		ctx.Request.Header.Set("X-Api-Key", cfg.APIKey)
+		ctx.Request.Header.Set("X-Secret", secret)
+		HostedPaymentWebhook(ctx)
+		return response
+	}
+	require.Equal(t, 401, callback("paid", "wrong-secret").Code)
+	require.Equal(t, 200, callback("expired", cfg.WebhookSecret).Code, "expiration must not permanently consume the invoice")
+	require.Equal(t, 503, callback("paid", cfg.WebhookSecret).Code, "authenticated callback cannot replace authoritative paid status")
+	status, minor = "paid", 90001
+	require.Equal(t, 503, callback("paid", cfg.WebhookSecret).Code, "query amount must equal saved invoice")
+	minor = 90000
+	t.Setenv("PAYMENTS_PROVIDERS", "none") // Removed new-sales modules still drain existing orders.
+	for range 2 {
+		require.Equal(t, 200, callback("paid", cfg.WebhookSecret).Code)
+	}
+	require.Equal(t, 200, callback("failed", cfg.WebhookSecret).Code)
+	var credited model.User
+	require.NoError(t, model.DB.First(&credited, user.Id).Error)
+	assert.Equal(t, 50+10*int(common.QuotaPerUnit), credited.Quota)
+	stored, err := model.GetHostedPayment(tradeNo)
+	require.NoError(t, err)
+	assert.Equal(t, "paid", stored.State)
+	changed := cfg
+	changed.APIKey += "other"
+	assert.NotEqual(t, cfg.Identity("cashera"), changed.Identity("cashera"))
+	changed = cfg
+	changed.UnitPrice = "100"
+	assert.Equal(t, cfg.Identity("cashera"), changed.Identity("cashera"), "new rates must not change old payment quotes")
 }
 
 func TestHostedPancakeKeepsBuyerTokenPrivateAndCreditsRetriedOrderOnce(t *testing.T) {

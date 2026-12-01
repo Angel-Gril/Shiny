@@ -33,6 +33,7 @@ export const hostedProviders = [
   'cryptocloud',
   'oxapay',
   'apirone',
+  'cashera',
 ] as const
 export type HostedProvider = (typeof hostedProviders)[number]
 

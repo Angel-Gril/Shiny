@@ -15,6 +15,7 @@ RU New API 直接对接支付商，收银台由支付商提供。无需搭建第
 | `apirone` | REST v2、账户 JWT、每单回调令牌、私有 Invoice 查单 | 保存实时币价和精确最小单位报价，`completed` 且足额确认后入账 | `crypto.env.example` |
 | `cispay` | Merchant REST API，`X-Shop-ID` / `X-Api-Key`，原始通知 HMAC-SHA256 | RUB 卡/SBP、Shop 已启用的 CRYPTO；核对原报价，正式创单 | `ru-local.env.example` |
 | `nowpayments` | Invoice REST API，API Key，排序 JSON 的 IPN HMAC-SHA512 | USD 报价，托管币/网络选择，完成且足额后入账 | `crypto.env.example` |
+| `cashera` | Integration API v1、X-Api-Key，通知双静态凭据及权威查单 | 动态 RUB 充值，可选 SBP/卡/Mastercard/crypto/CryptoBot 或托管选择 | `cashera.env.example` |
 | `platega` | REST、`X-MerchantId` / `X-Secret`、通知凭据及权威查单 | RUB，托管页或已开通的固定支付方式，`CONFIRMED` 后入账 | `ru-local.env.example` |
 | `freekassa` | REST 排序值 HMAC-SHA256、跨进程递增 nonce；SCI MD5 回调 | RUB，独立 API Key/Secret Word 2，查单匹配后入账 | `ru-local.env.example` |
 | `lava` | REST v3 创单/v1 查单、`X-Api-Key`；独立 webhook 服务 Key | 已批准的 API 自定义价格 Offer，核对收据/商品/顾客 | `ru-local.env.example` |
@@ -22,11 +23,13 @@ RU New API 直接对接支付商，收银台由支付商提供。无需搭建第
 | `paypal` | Orders v2、OAuth2、官方 webhook 验签 | 商户/金额核对后幂等 capture，完成后入账 | `international.env.example` |
 | `zpay` | 易支付兼容 MD5，multipart 创单、GET 回调 | CNY 支付宝/微信 `payurl` 托管跳转、验签后查单 | `zpay.env.example` |
 
-[providers.json](providers.json) 记录全部 13 个原生模块、环境和官方文档地址。当前预选为 **Creem、Waffo Pancake**，以及 **TryBit、NOWPayments、OxaPay、Apirone**；[preselected.env.example](preselected.env.example) 提供这六家的合并组合。组合只允许配置，不自动开放收款。
+[providers.json](providers.json) 记录全部 14 个原生模块、环境和官方文档地址。当前预选为 **Creem、Waffo Pancake**，以及 **TryBit、NOWPayments、OxaPay、Apirone**；[preselected.env.example](preselected.env.example) 提供这六家的合并组合。组合只允许配置，不自动开放收款。
 
 New API 原有 Stripe、Creem 套餐/订阅、Waffo、Waffo Pancake 套餐/订阅、易支付仍使用各自配置页，**不受 `PAYMENTS_PROVIDERS` 控制**。新增钱包适配器使用 `creem_native`、`waffo_pancake_native`，不会覆盖旧的 `creem`、`waffo_pancake`。关闭旧入口须在对应页面操作；同一商户相同支付方式避免通过两套入口同时售卖。
 
 Creem/Pancake 是带商品、订单与税务约束的国际托管结账接入，开通 API 不表示模型 API 钱包充值或俄罗斯付款人已获准。加密支付商分别核实主体、币/网络、最低金额和费用。连连需要明确的 acquiring CHECKOUT 权限，资料审核通知不能作为充值成功通知。PayPal 用于平台允许的地区，不作为俄罗斯本地付款的默认方案。
+
+Cashera 的商户配置、RUB 报价、回调机制和真实验收边界见 [Cashera 接入说明](cashera.md)。新增模块默认关闭，没有公开 sandbox API，不随现有预选组合自动启用。
 
 ## 按需启用
 
@@ -39,7 +42,7 @@ PAYMENTS_ENVIRONMENT=live
 PAYMENTS_PROVIDERS=creem_native,waffo_pancake_native,cryptocloud,nowpayments,oxapay,apirone
 ```
 
-`PAYMENTS_PROVIDERS` 支持表内 13 个模块名的任意组合，例如仅启用 Creem 和 OxaPay：`creem_native,oxapay`。未设置时全部可供配置，但每个商户默认仍关闭。`none` 停止全部原生新充值；空值或未知模块名导致启动失败，避免拼写错误后意外开放渠道。不要使用只有两行的组合文件覆盖数据库、会话等完整配置。
+`PAYMENTS_PROVIDERS` 支持表内 14 个模块名的任意组合，例如仅启用 Creem 和 OxaPay：`creem_native,oxapay`。未设置时全部可供配置，但每个商户默认仍关闭。`none` 停止全部原生新充值；空值或未知模块名导致启动失败，避免拼写错误后意外开放渠道。不要使用只有两行的组合文件覆盖数据库、会话等完整配置。
 
 环境变量只是服务器允许的渠道清单。超级管理员还要在国际支付页填写商户凭据、币种、单价和收银台域名，并开启「启用支付接入」与「接受新付款」。保存后钱包显示按钮；无需另填易支付 `PayMethods`。更改部署清单需要重启 **RU 服务**；更改页面商户配置不需要重新构建。
 

@@ -1029,4 +1029,8 @@ export const STATIC_I18N_KEYS = [
   'Payment needs support verification',
   'Payment verification unavailable; try again later',
   'Payment reconciliation',
+  'Cashera API key (pk_)',
+  'Cashera callback secret (X-Secret)',
+  'Cashera payment method (optional)',
+  'Cashera charges RUB for each top-up; no product catalog is needed. Leave payment method blank for hosted selection, or use sbp, card, mastercard, crypto or cryptobot. Card payments require at least 50 RUB. Enable callbacks and set X-Secret in the merchant dashboard; payments are credited only after an authenticated status check.',
 ] as const
