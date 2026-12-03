@@ -29,6 +29,15 @@ test("build serves Russian HTML on direct public routes and preserves console li
     new URL("../dist/index.html", import.meta.url),
     "utf8",
   );
-  assert.match(homepage, /Ваш следующий/);
+  assert.match(homepage, /Один ключ/);
   assert.ok(!homepage.includes("gpt-4.1")); // Demo data is preview-only.
+  assert.match(homepage, /data-particle-stage/);
+  assert.ok(!/\p{Script=Han}/u.test(homepage));
+  const release = homepage.match(/\/ru-assets\/([a-f0-9]{16})\//)[1];
+  const settings = JSON.parse(await readFile(new URL(`../dist/ru-assets/${release}/connection-info.json`, import.meta.url), "utf8"));
+  assert.equal(settings.base_url, "https://ru.shinyapi.com/v1");
+  assert.ok(!("api_key" in settings));
+  const downloads = await readFile(new URL("../dist/downloads/index.html", import.meta.url), "utf8");
+  assert.match(downloads, /connection-info\.json/);
+  assert.ok(!downloads.includes("https://shinyapi.com/"));
 });

@@ -61,6 +61,8 @@ server {
     location = /legal/ { try_files /legal/index.html =404; add_header Cache-Control "no-cache"; }
     location = /status { return 308 /status/$is_args$args; }
     location = /status/ { try_files /status/index.html =404; add_header Cache-Control "no-cache"; }
+    location = /downloads { return 308 /downloads/$is_args$args; }
+    location = /downloads/ { try_files /downloads/index.html =404; add_header Cache-Control "no-cache"; }
     location = /robots.txt { try_files $uri =404; }
     location = /sitemap.xml { try_files $uri =404; }
 

@@ -1,0 +1,1045 @@
+/* Main portal visual language; RU content and account routes remain independent. */
+body.ru-portal {
+  --bg: #f6f4f0;
+  --paper: #fcfbf9;
+  --panel: #fcfbf9;
+  --soft: #efede8;
+  --ink: #241f25;
+  --text: #241f25;
+  --muted: #655a62;
+  --faint: #756b71;
+  --line: #dedad4;
+  --blue: #315ddc;
+  --green: #315ddc;
+  --blue-soft: #e9edf8;
+  --font: "Segoe UI", system-ui, sans-serif;
+  --mono: "Cascadia Code", Consolas, monospace;
+  --portal-width: 1520px;
+  --portal-gutter: clamp(22px, 4vw, 64px);
+  color-scheme: light;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font);
+  font-size: 14px;
+  line-height: 1.65;
+}
+body.ru-portal.dark {
+  --bg: #11100f;
+  --paper: #191715;
+  --panel: #191715;
+  --soft: #211e1b;
+  --ink: #f5f1e9;
+  --text: #f5f1e9;
+  --muted: #c8bfb3;
+  --faint: #aea398;
+  --line: #3b342d;
+  --blue: #a0b6ff;
+  --green: #a0b6ff;
+  --blue-soft: #252a36;
+  color-scheme: dark;
+}
+.ru-portal .container {
+  width: min(var(--portal-width), calc(100% - 2 * var(--portal-gutter)));
+  margin-inline: auto;
+}
+.ru-portal main {
+  max-width: none;
+  margin: 0;
+  padding: 0;
+}
+.ru-portal .site-header {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  max-width: none;
+  padding: 0;
+  border-bottom: 1px solid var(--line);
+  background: var(--bg);
+}
+.ru-portal .header-inner {
+  height: 77px;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  border: 0;
+}
+.ru-portal .brand {
+  display: inline-flex;
+  gap: 10px;
+  align-items: center;
+  color: var(--ink);
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -0.7px;
+  white-space: nowrap;
+}
+.ru-portal .brand svg {
+  width: 34px;
+  height: 34px;
+  color: #477bff;
+}
+.ru-portal .brand small {
+  font: 500 10px var(--font);
+  letter-spacing: 0.08em;
+  color: var(--muted);
+  margin-left: 5px;
+}
+.ru-portal .desktop-nav {
+  display: flex;
+  gap: 22px;
+  align-items: center;
+}
+.ru-portal .desktop-nav a {
+  position: relative;
+  padding-block: 28px;
+  font-size: 12px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.ru-portal .desktop-nav a[aria-current] {
+  color: var(--blue);
+}
+.ru-portal .desktop-nav a[aria-current]:after {
+  content: "";
+  position: absolute;
+  bottom: 16px;
+  left: 0;
+  width: 18px;
+  height: 2px;
+  background: var(--blue);
+}
+.ru-portal .header-actions {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.ru-portal .language-switch {
+  display: flex;
+  align-items: center;
+  gap: 0;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  overflow: hidden;
+  margin: 0;
+}
+.ru-portal .language-switch button {
+  border: 0;
+  border-radius: 0;
+  min-height: 34px;
+  padding: 4px 7px;
+  background: transparent;
+  color: var(--muted);
+  font: 500 11px var(--font);
+}
+.ru-portal .language-switch button[aria-pressed="true"] {
+  background: var(--soft);
+  color: var(--ink);
+}
+.ru-portal .icon-button {
+  margin: 0;
+  width: 35px;
+  height: 35px;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  background: var(--paper);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--ink);
+  padding: 0;
+}
+.ru-portal .header-login,
+.ru-portal .header-console {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 35px;
+  border-radius: 5px;
+  padding: 7px 13px;
+  white-space: nowrap;
+  font-size: 12px;
+  font-weight: 600;
+  border: 1px solid var(--line);
+  color: var(--ink);
+  margin: 0;
+}
+.ru-portal .header-console {
+  background: #172139;
+  color: white;
+  border-color: #172139;
+}
+.ru-portal.dark .header-console {
+  background: var(--paper);
+  color: var(--ink);
+  border-color: var(--line);
+}
+.ru-portal .menu-button {
+  display: none;
+}
+.ru-portal .mobile-nav {
+  position: absolute;
+  top: 76px;
+  left: 0;
+  right: 0;
+  padding: 12px 20px;
+  border: 1px solid var(--line);
+  border-radius: 0 0 6px 6px;
+  background: var(--paper);
+  box-shadow: 0 12px 25px #0001;
+}
+.ru-portal .mobile-nav a {
+  display: block;
+  padding: 11px 0;
+  color: var(--ink);
+  font-size: 14px;
+}
+.ru-portal .site-footer {
+  max-width: none;
+  margin: 0;
+  border-top: 1px solid var(--line);
+  padding: 42px 0 25px;
+  background: var(--bg);
+}
+.ru-portal .footer-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 30px;
+  padding: 0;
+}
+.ru-portal .footer-top p {
+  margin: 15px 0 0;
+  color: var(--muted);
+  font-size: 12px;
+  max-width: 44ch;
+}
+.ru-portal .footer-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 26px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.ru-portal .footer-bottom {
+  display: flex;
+  justify-content: space-between;
+  gap: 20px;
+  border-top: 1px solid var(--line);
+  padding-top: 24px;
+  margin-top: 28px;
+  color: var(--muted);
+  font-size: 11px;
+}
+.ru-portal .footer-bottom > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 22px;
+}
+.ru-portal .toast {
+  position: fixed;
+  bottom: 24px;
+  left: 50%;
+  transform: translate(-50%, 15px);
+  background: var(--ink);
+  color: var(--bg);
+  padding: 12px 20px;
+  border-radius: 6px;
+  z-index: 100;
+  opacity: 0;
+  pointer-events: none;
+}
+.ru-portal .toast.visible {
+  transform: translate(-50%, 0);
+  opacity: 1;
+}
+.ru-portal .button {
+  display: inline-flex;
+  gap: 12px;
+  align-items: center;
+  padding: 12px 18px;
+  border-radius: 5px;
+  font-size: 13px;
+  font-weight: 600;
+  background: var(--blue);
+  color: #fff;
+  border: 1px solid var(--blue);
+}
+.ru-portal .button.secondary {
+  background: var(--paper);
+  color: var(--ink);
+  border-color: var(--line);
+}
+.ru-portal .text-link {
+  color: var(--blue);
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 13px;
+  min-height: 32px;
+}
+.ru-portal .section:not(.main-home .section) {
+  max-width: 1280px;
+  padding: 58px var(--portal-gutter);
+  margin: auto;
+}
+.ru-portal .docs-section h1,
+.ru-portal .catalog-full h1,
+.ru-portal .legal-section h1 {
+  font-size: clamp(32px, 4vw, 52px);
+  font-weight: 550;
+  line-height: 1.2;
+}
+.ru-portal .catalog-full .section-heading,
+.ru-portal .docs-section .section-heading {
+  display: block;
+}
+.ru-portal .catalog-state {
+  background: var(--soft);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 32px;
+}
+.ru-portal .model-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 20px;
+}
+.ru-portal .model-card {
+  background: var(--paper);
+  padding: 24px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  min-width: 0;
+}
+.ru-portal .model-card h3 {
+  font-size: 18px;
+  font-weight: 550;
+  overflow-wrap: anywhere;
+  color: var(--ink);
+}
+.ru-portal .model-card-top {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 18px;
+}
+.ru-portal .model-card .icon-button {
+  margin-left: auto;
+  flex-shrink: 0;
+}
+.ru-portal .vendor-mark {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 5px;
+  background: var(--soft);
+  color: var(--blue);
+  border: 1px solid var(--line);
+  font-family: var(--mono);
+}
+.ru-portal .vendor-name {
+  font-size: 11px;
+  color: var(--muted);
+}
+.ru-portal .protocols {
+  display: flex;
+  gap: 5px;
+  flex-wrap: wrap;
+  margin-bottom: 16px;
+}
+.ru-portal .protocols span {
+  padding: 3px 5px;
+  border: 1px solid var(--line);
+  color: var(--muted);
+  font: 10px var(--mono);
+  overflow-wrap: anywhere;
+  border-radius: 3px;
+}
+.ru-portal .small {
+  font-size: 12px;
+  line-height: 1.75;
+}
+.ru-portal .muted {
+  color: var(--muted);
+}
+.ru-portal .price-preview {
+  font-size: 12px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 18px 0 6px;
+}
+.ru-portal .price-preview strong {
+  color: var(--ink);
+  font-weight: 600;
+}
+.ru-portal .price-unit {
+  font-size: 11px;
+  color: var(--muted);
+}
+.ru-portal .model-prices {
+  border-top: 1px solid var(--line);
+  padding-top: 14px;
+  margin-top: 16px;
+}
+.ru-portal .model-prices summary {
+  display: flex;
+  justify-content: space-between;
+  cursor: pointer;
+  font-size: 12px;
+  color: var(--blue);
+  gap: 12px;
+}
+.ru-portal .price-tier dl {
+  font-size: 12px;
+  margin: 12px 0;
+}
+.ru-portal .price-tier dl div {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+}
+.ru-portal .price-tier dd {
+  margin: 0;
+  white-space: nowrap;
+}
+.ru-portal .price-tier dt {
+  color: var(--muted);
+}
+.ru-portal .tier-condition {
+  font: 11px/1.6 var(--mono);
+  overflow-wrap: anywhere;
+}
+.ru-portal .tier-label {
+  font-size: 12px;
+}
+.ru-portal .model-link {
+  display: inline-block;
+  color: var(--blue);
+  font-size: 12px;
+  margin-top: 12px;
+}
+.ru-portal .health-window {
+  font-size: 11px;
+  color: var(--muted);
+}
+.ru-portal .model-health {
+  font-size: 12px;
+}
+.ru-portal .model-health p {
+  margin: 8px 0;
+}
+.ru-portal .model-health span {
+  margin-right: 6px;
+}
+.ru-portal .health-dot {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  background: #69866a;
+  border-radius: 50%;
+  margin-right: 6px;
+}
+.ru-portal .health-dot.unknown {
+  background: var(--muted);
+}
+.ru-portal .health-series {
+  display: flex;
+  gap: 3px;
+}
+.ru-portal .health-series span {
+  height: 14px;
+  flex: 1;
+  background: #69866a;
+}
+.ru-portal .health-series .degraded {
+  background: #b58050;
+}
+.ru-portal .catalog-bottom {
+  display: flex;
+  gap: 18px;
+  align-items: center;
+  margin-top: 20px;
+  flex-wrap: wrap;
+}
+.ru-portal .catalog-bottom p {
+  flex: 1;
+}
+.ru-portal .refresh-link {
+  background: none;
+  border: 0;
+  padding: 0;
+}
+.ru-portal .download-list {
+  border-top: 1px solid var(--line);
+  margin: 36px 0;
+}
+.ru-portal .download-list .download-row {
+  display: flex;
+  gap: 22px;
+  align-items: center;
+  padding: 25px 0;
+  border-bottom: 1px solid var(--line);
+}
+.ru-portal .download-list h2 {
+  font-size: 20px;
+}
+.ru-portal .download-list .download-row > div {
+  flex: 1;
+}
+.ru-portal .download-list p {
+  margin: 0;
+}
+.ru-portal .licenses {
+  padding-top: 0 !important;
+}
+.ru-portal .licenses a {
+  color: var(--blue);
+}
+.ru-portal .code-panel {
+  background: #211f24;
+  border: 1px solid #39343c;
+  color: #f1edf5;
+}
+.ru-portal .code-panel pre {
+  color: #b8d4ff;
+}
+.ru-portal .code-top {
+  border-color: #39343c;
+}
+.ru-portal .code-foot {
+  border-color: #39343c;
+}
+.ru-portal .code-switch button {
+  color: #b8d4ff;
+}
+.ru-portal .code-switch button[aria-pressed="true"] {
+  background: transparent;
+  color: white;
+  border-color: #b8b0ff;
+}
+.ru-portal .copy-button {
+  color: inherit;
+  cursor: pointer;
+}
+.ru-portal .hero-intro {
+  font-size: 16px;
+  line-height: 1.8;
+  color: var(--muted);
+  max-width: 60ch;
+}
+.ru-portal .eyebrow {
+  color: var(--muted);
+  font-size: 11px;
+  letter-spacing: 0.08em;
+}
+.ru-portal .troubleshooting {
+  background: var(--soft);
+  color: var(--ink);
+}
+.ru-portal .steps li {
+  border-color: var(--line);
+}
+/* The home uses the same shared base, particle and paper CSS as shinyapi.com. */
+.ru-portal .main-home .section-heading {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 24px;
+  margin-bottom: 28px;
+}
+.ru-portal .main-home .section-heading p {
+  margin-bottom: 0;
+}
+.ru-portal .main-home .section-heading h2 {
+  margin-bottom: 12px;
+}
+.ru-portal .main-home .section-heading .kicker {
+  margin-bottom: 12px;
+}
+.ru-portal .main-home .particle-copy h1 {
+  font-family: var(--font);
+  line-height: 1.2;
+  font-size: clamp(34px, 3.5vw, 58px);
+  letter-spacing: -0.04em;
+  max-width: 13ch;
+}
+.ru-portal .main-home .particle-copy {
+  top: 30%;
+  width: 44vw;
+}
+.ru-portal .main-home .particle-copy .lead {
+  max-width: 43ch;
+  line-height: 1.8;
+}
+.ru-portal .main-home .particle-stage {
+  left: 39%;
+}
+.ru-portal .main-home .particle-controls {
+  gap: 12px;
+  left: 8%;
+  right: 4%;
+}
+.ru-portal .main-home .particle-groups {
+  gap: 18px;
+}
+.ru-portal .main-home .particle-playback label {
+  display: none;
+}
+.ru-portal .main-home .particle-status {
+  left: 8%;
+}
+.ru-portal .main-home .particle-wordmark {
+  font-size: clamp(85px, 8vw, 160px);
+}
+.ru-info-rail {
+  border-block: 1px solid var(--line);
+}
+.ru-info-rail > .container {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  min-height: 58px;
+}
+.ru-info-rail p {
+  margin: 10px 0;
+  flex: 1;
+  font-size: 12px;
+  color: var(--muted);
+}
+.ru-info-rail .signal {
+  width: 6px;
+  height: 6px;
+  background: var(--blue);
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+.ru-portal .main-home .code-demo {
+  overflow: hidden;
+}
+.ru-portal .main-home .code-panel {
+  border: 0;
+  border-radius: 0;
+  margin: 0;
+}
+.ru-portal .main-home .code-panel pre {
+  padding: 22px;
+  font-size: 12px;
+  line-height: 1.8;
+  margin: 0;
+  overflow: auto;
+  height: 340px;
+  min-height: 0;
+  white-space: pre;
+  tab-size: 2;
+}
+.ru-portal .main-home .code-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 18px;
+  border-bottom: 1px solid #39343c;
+}
+.ru-portal .main-home .code-switch {
+  display: flex;
+  gap: 16px;
+}
+.ru-portal .main-home .code-switch button {
+  font-size: 11px;
+  background: none;
+  border: 0;
+  padding: 8px 0;
+}
+.ru-portal .main-home .code-switch button[aria-pressed="true"] {
+  border-bottom: 2px solid #b8b0ff;
+}
+.ru-portal .main-home .copy-button {
+  font-size: 11px;
+  background: transparent;
+  border: 0;
+  padding: 5px;
+}
+.ru-portal .main-home .code-foot {
+  display: none;
+}
+.ru-portal .main-home .demo-foot {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  overflow-wrap: anywhere;
+}
+.ru-portal .main-home .demo-foot strong {
+  font: 11px var(--mono);
+  margin-left: auto;
+}
+.ru-portal .main-home .demo-foot button {
+  color: var(--blue);
+}
+.ru-portal .main-home .protocol-note {
+  padding: 10px 18px;
+  margin: 0;
+  font-size: 11px;
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+}
+.ru-portal .main-home .quick-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 20px;
+}
+.ru-portal .main-home .quick-item {
+  min-width: 0;
+  align-items: flex-start;
+}
+.ru-portal .main-home .quick-item p {
+  margin: 10px 0 16px;
+}
+.ru-portal .main-home .quick-item .arrow {
+  margin-left: auto;
+}
+.ru-portal .main-home .home-catalog {
+  border-block: 1px solid var(--line);
+}
+.ru-portal .main-home .catalog-section > .section-heading {
+  margin-bottom: 25px;
+}
+.ru-portal .main-home .catalog-section > .section-heading h2 {
+  white-space: normal;
+}
+.ru-portal .main-home .home-catalog .intro {
+  max-width: 62ch;
+}
+.ru-portal .main-home .editorial-grid {
+  display: grid;
+  grid-template-columns: 1.1fr 1fr;
+  gap: 64px;
+}
+.ru-portal .main-home .column-heading {
+  display: flex;
+  gap: 20px;
+  justify-content: space-between;
+  align-items: center;
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 18px;
+}
+.ru-portal .main-home .column-heading h2 {
+  font-size: 25px;
+  margin: 0;
+}
+.ru-portal .main-home .article-row,
+.ru-portal .main-home .download-row {
+  display: flex;
+  gap: 18px;
+  align-items: center;
+  border-bottom: 1px solid var(--line);
+}
+.ru-portal .main-home .article-row > div,
+.ru-portal .main-home .download-row > div {
+  flex: 1;
+}
+.ru-portal .main-home .article-row h3,
+.ru-portal .main-home .download-row h3 {
+  margin: 0 0 7px;
+}
+.ru-portal .main-home .article-row p,
+.ru-portal .main-home .download-row p {
+  margin: 0 0 10px;
+}
+.ru-portal .main-home .resource-note {
+  font-size: 12px;
+  margin-top: 24px;
+  line-height: 1.8;
+  color: var(--muted);
+}
+.ru-portal .main-home .tool-shortcuts {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding-bottom: 32px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.ru-portal .main-home .tool-shortcut {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 36px;
+  padding: 7px 12px;
+  border: 1px solid var(--line);
+  background: var(--paper);
+  border-radius: 5px;
+  color: var(--ink);
+  white-space: nowrap;
+}
+.ru-portal .main-home .catalog-section > .section-heading {
+  display: block;
+}
+.ru-portal .main-home .catalog-section > .section-heading .eyebrow {
+  margin-bottom: 14px;
+}
+.ru-portal .main-home .faq-list summary:after {
+  display: none;
+}
+.ru-portal .main-home .faq-layout {
+  display: grid;
+  grid-template-columns: 0.8fr 1.2fr;
+  gap: 80px;
+}
+.ru-portal .main-home .faq-list summary {
+  display: flex;
+  justify-content: space-between;
+  gap: 24px;
+  font-size: 14px;
+  padding: 24px 0;
+  cursor: pointer;
+  list-style: none;
+}
+.ru-portal .main-home .faq-list summary::-webkit-details-marker {
+  display: none;
+}
+.ru-portal .main-home .faq-list details {
+  border-bottom: 1px solid var(--line);
+}
+.ru-portal .main-home .faq-list p {
+  padding: 0 0 20px;
+  max-width: 65ch;
+  font-size: 13px;
+  line-height: 1.85;
+}
+.ru-portal [hidden] {
+  display: none !important;
+}
+.ru-portal :focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 4px;
+}
+@media (max-width: 1250px) {
+  .ru-portal .desktop-nav {
+    gap: 15px;
+  }
+  .ru-portal .desktop-nav a {
+    font-size: 11px;
+  }
+  .ru-portal .header-actions {
+    gap: 6px;
+  }
+  .ru-portal .header-console {
+    font-size: 11px;
+    padding-inline: 10px;
+  }
+  .ru-portal .main-home .particle-groups {
+    gap: 12px;
+  }
+}
+@media (max-width: 1100px) {
+  .ru-portal .desktop-nav {
+    display: none;
+  }
+  .ru-portal .menu-button {
+    display: inline-flex;
+  }
+  .ru-portal .header-inner {
+    gap: 12px;
+  }
+  .ru-portal .main-home .particle-controls {
+    left: 0;
+    right: 4%;
+  }
+  .ru-portal .main-home .particle-groups {
+    gap: 10px;
+  }
+  .ru-portal .main-home .particle-controls button {
+    font-size: 10px;
+  }
+}
+@media (max-width: 900px) {
+  .ru-portal .main-home .particle-copy {
+    top: auto;
+    width: 100%;
+    padding-right: var(--portal-gutter);
+  }
+  .ru-portal .main-home .particle-copy h1 {
+    font-size: 44px;
+    max-width: 20ch;
+  }
+  .ru-portal .main-home .particle-stage {
+    left: auto;
+  }
+  .ru-portal .main-home .particle-controls {
+    left: var(--portal-gutter);
+    right: var(--portal-gutter);
+  }
+  .ru-portal .main-home .particle-connect {
+    grid-template-columns: 1fr;
+    gap: 28px;
+  }
+  .ru-portal .main-home .quick-grid {
+    grid-template-columns: 1fr;
+  }
+  .ru-portal .main-home .editorial-grid {
+    grid-template-columns: 1fr;
+    gap: 40px;
+  }
+  .ru-portal .main-home .faq-layout {
+    grid-template-columns: 1fr;
+    gap: 20px;
+  }
+  .ru-portal .model-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 600px) {
+  .ru-portal .header-inner {
+    height: 65px;
+  }
+  .ru-portal .header-console,
+  .ru-portal .header-login {
+    display: none;
+  }
+  .ru-portal .brand {
+    font-size: 21px;
+  }
+  .ru-portal .brand svg {
+    width: 30px;
+    height: 30px;
+  }
+  .ru-portal .language-switch button {
+    padding: 3px 6px;
+    min-height: 32px;
+  }
+  .ru-portal .icon-button {
+    width: 33px;
+    height: 33px;
+  }
+  .ru-portal .mobile-nav {
+    top: 64px;
+  }
+  .ru-portal .main-home .particle-hero {
+    min-height: 740px;
+    height: auto;
+  }
+  .ru-portal .main-home .particle-copy h1 {
+    font-size: clamp(31px, 8vw, 42px);
+    max-width: 17ch;
+    line-height: 1.18;
+  }
+  .ru-portal .main-home .particle-copy .lead {
+    font-size: 13px;
+    max-width: 37ch;
+  }
+  .ru-portal .main-home .particle-caption {
+    font-size: 11px;
+  }
+  .ru-portal .main-home .particle-copy {
+    padding-top: 0;
+  }
+  .ru-portal .main-home .particle-wordmark {
+    font-size: clamp(72px, 22vw, 100px);
+  }
+  .ru-portal .main-home .particle-controls {
+    flex-wrap: wrap;
+  }
+  .ru-portal .main-home .particle-groups {
+    gap: 13px;
+    max-width: 100%;
+    overflow: auto;
+  }
+  .ru-portal .main-home .particle-groups button {
+    font-size: 10px;
+  }
+  .ru-portal .main-home .particle-playback {
+    position: absolute;
+    right: 0;
+    bottom: 40px;
+  }
+  .ru-portal .main-home .particle-navigation {
+    right: auto;
+    left: 0;
+    bottom: 40px;
+  }
+  .ru-portal .main-home .particle-navigation select {
+    width: 155px;
+  }
+  .ru-portal .ru-info-rail .text-link {
+    display: none;
+  }
+  .ru-portal .ru-info-rail p {
+    font-size: 11px;
+  }
+  .ru-portal .main-home .section-heading {
+    display: block;
+  }
+  .ru-portal .main-home .section-heading > .text-link {
+    margin-top: 12px;
+  }
+  .ru-portal .main-home .section-heading h2 {
+    font-size: 26px;
+  }
+  .ru-portal .main-home .tool-shortcuts {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .ru-portal .main-home .tool-shortcuts > span {
+    width: 100%;
+    margin-bottom: 5px;
+  }
+  .ru-portal .main-home .column-heading h2 {
+    font-size: 22px;
+  }
+  .ru-portal .main-home .column-heading {
+    align-items: flex-start;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .ru-portal .main-home .demo-foot {
+    flex-wrap: wrap;
+  }
+  .ru-portal .main-home .demo-foot strong {
+    font-size: 10px;
+    overflow-wrap: anywhere;
+  }
+  .ru-portal .main-home .code-panel pre {
+    font-size: 10px;
+    height: 340px;
+    padding: 18px 14px;
+  }
+  .ru-portal .main-home .download-row {
+    flex-wrap: wrap;
+  }
+  .ru-portal .model-grid {
+    grid-template-columns: 1fr;
+  }
+  .ru-portal .footer-top {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+  .ru-portal .footer-bottom {
+    flex-direction: column;
+  }
+  .ru-portal .footer-bottom > div {
+    gap: 10px 18px;
+  }
+  .ru-portal .section:not(.main-home .section) {
+    padding-block: 36px;
+  }
+  .ru-portal .download-list .download-row {
+    flex-wrap: wrap;
+  }
+  .ru-portal .download-list h2 {
+    font-size: 18px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .ru-portal * {
+    transition: none !important;
+    animation: none !important;
+  }
+}

@@ -36,7 +36,7 @@ function releaseModels(engine, owner) {
   }).catch(() => {});
 }
 
-export function mountParticles(stage) {
+export function mountParticles(stage, labels = {}) {
   if (!stage?.querySelector) return { dispose() {}, refreshTheme() {} };
   activeMount?.dispose();
 
@@ -177,14 +177,14 @@ export function mountParticles(stage) {
     if (start) {
       start.hidden = failed || blocked || allowed;
       start.disabled = failed || blocked || loading;
-      start.textContent = '播放动画';
+      start.textContent = labels.play || '播放动画';
     }
     // Keep a nested start button reachable even if the page groups its controls.
     if (controls && start && controls.contains(start) && !start.hidden) controls.hidden = false;
     if (pause) {
       pause.disabled = failed || !allowed || !ready;
-      pause.textContent = userPaused ? '继续' : '暂停';
-      pause.setAttribute('aria-label', userPaused ? '继续动画' : '暂停动画');
+      pause.textContent = userPaused ? labels.resume || '继续' : labels.pause || '暂停';
+      pause.setAttribute('aria-label', userPaused ? labels.resume || '继续动画' : labels.pause || '暂停动画');
       pause.setAttribute('aria-pressed', String(userPaused));
     }
     for (const control of [select, autoplay, previous, next, ...groups]) {
@@ -192,16 +192,16 @@ export function mountParticles(stage) {
     }
     if (select && engine) select.value = selected();
     for (const button of groups) button.setAttribute('aria-pressed', String(button.dataset.particleGroup === browseMode));
-    if (title && engine) title.textContent = engine.NAMES[selected()] || 'Shiny';
+    if (title && engine) title.textContent = labels.scenes?.[selected()] || engine.NAMES[selected()] || 'Shiny';
     if (progress) progress.style.transform = `scaleX(${transition ? 1 : Math.min(1, dwell / HOLD_SECONDS)})`;
     if (status) {
       let message = '';
-      if (failed) message = '动画暂时无法播放，已显示静态画面。';
-      else if (reducedQuery?.matches) message = '已按系统设置减少动态效果。';
-      else if (connection?.saveData) message = '已按省流量设置显示静态画面。';
-      else if (loading || (poster && !ready)) message = '正在准备动画…';
-      else if (sceneLoading) message = '正在切换画面…';
-      else if (!allowed) message = '轻触播放，看看粒子的变化。';
+      if (failed) message = labels.failed || '动画暂时无法播放，已显示静态画面。';
+      else if (reducedQuery?.matches) message = labels.reduced || '已按系统设置减少动态效果。';
+      else if (connection?.saveData) message = labels.saveData || '已按省流量设置显示静态画面。';
+      else if (loading || (poster && !ready)) message = labels.loading || '正在准备动画…';
+      else if (sceneLoading) message = labels.switching || '正在切换画面…';
+      else if (!allowed) message = labels.tap || '轻触播放，看看粒子的变化。';
       status.textContent = message;
       status.hidden = !message;
     }
@@ -235,11 +235,11 @@ export function mountParticles(stage) {
       const fragment = document.createDocumentFragment();
       for (const group of engine.GROUPS) {
         const section = document.createElement('optgroup');
-        section.label = group.label;
+        section.label = labels.groups?.[group.id] || group.label;
         for (const id of group.scenes) {
           const option = document.createElement('option');
           option.value = id;
-          option.textContent = engine.NAMES[id] || id;
+          option.textContent = labels.scenes?.[id] || engine.NAMES[id] || id;
           section.append(option);
         }
         fragment.append(section);
@@ -248,7 +248,7 @@ export function mountParticles(stage) {
     }
     for (const button of groups) {
       const group = engine.GROUPS.find(item => item.id === button.dataset.particleGroup);
-      if (!button.textContent.trim()) button.textContent = group?.label || '精选';
+      if (!button.textContent.trim()) button.textContent = labels.groups?.[group?.id] || group?.label || '精选';
     }
   }
 

@@ -1,6 +1,6 @@
 export const translations = {
   ru: {
-    title: "Shiny — один API для ваших AI-проектов",
+    title: "Shiny RU — один API для ваших AI-проектов",
     description:
       "Модели для кода, текста и мультимодальных задач. Один API, понятные тарифы и управление расходами в личном кабинете.",
     skip: "К содержимому",
@@ -85,7 +85,7 @@ export const translations = {
     faq1: "Какой адрес API использовать?",
     faq1Answer:
       "Для OpenAI-совместимого SDK используйте https://ru.shinyapi.com/v1. Если приложение само добавляет /v1, укажите https://ru.shinyapi.com. Не добавляйте /v1 дважды.",
-    faq2: "Подойдёт ли ключ основного сайта?",
+    faq2: "Где создать API-ключ?",
     faq2Answer:
       "У русскоязычного сервиса отдельные аккаунты, API-ключи и баланс. Создайте аккаунт на ru.shinyapi.com и выпустите ключ в его личном кабинете.",
     faq3: "Нужно выбирать группу моделей?",
@@ -104,7 +104,7 @@ export const translations = {
     docsIntro: "Три шага от аккаунта к рабочей интеграции.",
     step1: "Создайте аккаунт",
     step1Text:
-      "Зарегистрируйтесь в русскоязычном сервисе и откройте личный кабинет. Аккаунт и баланс основного сайта не переносятся автоматически.",
+      "Зарегистрируйтесь по email, пополните баланс и откройте личный кабинет Shiny RU.",
     step2: "Выпустите API-ключ",
     step2Text:
       "В разделе ключей создайте ключ и установите нужный лимит. Храните ключ в переменной окружения на сервере, не публикуйте его в коде сайта.",
@@ -149,7 +149,7 @@ export const translations = {
     wallet: "Пополнить баланс", keySection: "Мои API-ключи", usageLogs: "История запросов",
   },
   en: {
-    title: "Shiny — one API for your AI projects",
+    title: "Shiny RU — one API for your AI projects",
     description:
       "Models for code, text and multimodal workflows. One API, clear pricing and usage controls in your dashboard.",
     skip: "Skip to content",
@@ -233,7 +233,7 @@ export const translations = {
     faq1: "Which API endpoint should I use?",
     faq1Answer:
       "Use https://ru.shinyapi.com/v1 in an OpenAI-compatible SDK. If your app appends /v1 itself, use https://ru.shinyapi.com. Do not add /v1 twice.",
-    faq2: "Can I use a key from the main site?",
+    faq2: "Where do I create an API key?",
     faq2Answer:
       "This service has separate accounts, API keys and balances. Register at ru.shinyapi.com and create a key in its dashboard.",
     faq3: "Do I need to choose a model group?",
@@ -252,7 +252,7 @@ export const translations = {
     docsIntro: "Three steps from an account to a working integration.",
     step1: "Create an account",
     step1Text:
-      "Register with this service and open the dashboard. Accounts and balances from the main site are not transferred automatically.",
+      "Register with your email, add funds and open your Shiny RU dashboard.",
     step2: "Create an API key",
     step2Text:
       "Create a key in the keys section and set a spending limit. Store it in a server environment variable; never publish it in website code.",

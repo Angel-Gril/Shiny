@@ -6,5 +6,10 @@ export default Object.freeze({
   group: "default",
   catalogEndpoint: "/api/pricing",
   healthEndpoint: "/api/perf-metrics/summary?hours=24",
+  supportEmail: "Ru_ShinyAPI@gmail.com",
+  telegramUrl: "https://t.me/shinyapi",
+  // RU-only downloads. Public HTTPS links; no signed URLs, keys or user files.
+  // {name: "Client", title: {ru: "...", en: "..."}, description: {ru: "...", en: "..."}, url: "https://..."}
+  resources: [],
   sourceUrl: "https://github.com/Angel-Gril/Shiny/tree/commercial/ru-portal",
 });
