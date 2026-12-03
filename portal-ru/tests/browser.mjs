@@ -358,10 +358,15 @@ try {
   // Real animation, optional motion and translated scene controls use the shared engine.
   const motion = await browser.newContext({viewport:{width:1440,height:1000}, reducedMotion:"no-preference"});
   try {
+    await motion.addInitScript(() => Object.defineProperty(navigator, "hardwareConcurrency", {get:() => 4}));
     const animated = await motion.newPage();
     const motionErrors = [];
     animated.on("pageerror", e => motionErrors.push(e.message));
     await animated.goto(origin + "/?lang=ru");
+    // CI runners have fewer cores: the shared controller correctly requires
+    // explicit play on low-resource devices instead of starting automatically.
+    await animated.waitForFunction(() => document.querySelector('[data-particle-canvas][data-ready="true"]') || document.querySelector('[data-particle-start]:not([hidden])'));
+    if (await animated.locator('[data-particle-start]').isVisible()) await animated.locator('[data-particle-start]').click();
     await animated.locator('[data-particle-canvas][data-ready="true"]').waitFor({timeout:20000});
     await animated.locator("[data-particle-pause]").click();
     assert.equal(await animated.locator("[data-particle-stage]").getAttribute("data-particle-state"), "paused");
@@ -369,6 +374,8 @@ try {
     assert.ok(!/\p{Script=Han}/u.test(await animated.locator("[data-particle-stage]").textContent()));
     await animated.screenshot({path:resolve(root,"output/playwright/ru-home-animation.png")});
     await animated.getByRole("button", {name:"English",exact:true}).click();
+    await animated.waitForFunction(() => document.querySelector('[data-particle-canvas][data-ready="true"]') || document.querySelector('[data-particle-start]:not([hidden])'));
+    if (await animated.locator('[data-particle-start]').isVisible()) await animated.locator('[data-particle-start]').click();
     await animated.locator('[data-particle-canvas][data-ready="true"]').waitFor({timeout:20000});
     assert.equal(await animated.locator('[data-particle-group="geometry"]').innerText(), "Geometry");
     assert.deepEqual(motionErrors, []);
