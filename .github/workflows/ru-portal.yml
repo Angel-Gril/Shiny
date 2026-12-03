@@ -1,9 +1,9 @@
 name: RU portal checks
 on:
   push:
-    paths: ['portal-ru/**', 'ops/ru/**', 'new-api/web/src/features/pricing/lib/billing-expression/**', '.github/workflows/ru-portal.yml']
+    paths: ['portal-ru/**', 'portal/particles/**', 'portal/web/particles.js', 'portal/web/*.css', 'portal/web/assets/**', 'portal/web/particle-licenses/**', 'ops/ru/**', 'new-api/web/src/features/pricing/lib/billing-expression/**', '.github/workflows/ru-portal.yml']
   pull_request:
-    paths: ['portal-ru/**', 'ops/ru/**', 'new-api/web/src/features/pricing/lib/billing-expression/**', '.github/workflows/ru-portal.yml']
+    paths: ['portal-ru/**', 'portal/particles/**', 'portal/web/particles.js', 'portal/web/*.css', 'portal/web/assets/**', 'portal/web/particle-licenses/**', 'ops/ru/**', 'new-api/web/src/features/pricing/lib/billing-expression/**', '.github/workflows/ru-portal.yml']
 permissions:
   contents: read
 jobs:

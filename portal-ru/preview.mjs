@@ -16,6 +16,10 @@ const healthFixture = JSON.parse(await readFile(new URL("./tests/fixtures/health
 const mime = {
   ".html": "text/html; charset=utf-8",
   ".css": "text/css; charset=utf-8",
+  ".js": "text/javascript; charset=utf-8",
+  ".ttf": "font/ttf",
+  ".json": "application/json",
+  ".LICENSE": "text/plain; charset=utf-8",
   ".mjs": "text/javascript; charset=utf-8",
   ".svg": "image/svg+xml",
   ".txt": "text/plain",
@@ -53,7 +57,7 @@ const server = createServer(async (req, res) => {
     return;
   }
   const isPage = publicRoutes.includes(url.pathname);
-  const isAsset = /^\/ru-assets\/[a-f0-9]{16}\/[a-z0-9.]+$/.test(url.pathname);
+  const isAsset = /^\/ru-assets\/[a-f0-9]{16}\/(?:[a-zA-Z0-9_.-]+\/)*[a-zA-Z0-9_.-]+$/.test(url.pathname) && !url.pathname.split("/").includes("..");
   if (!isPage && !isAsset && url.pathname !== "/sitemap.xml") {
     const consoleRoute =
       /^\/(sign-in|sign-up|dashboard|keys|pricing|wallet|user-agreement|privacy-policy)(\/|$)/.test(

@@ -177,7 +177,7 @@ try {
     await page.evaluate(() => localStorage.getItem("i18nextLng")),
     "en",
   );
-  await page.getByRole("link", { name: "Documentation", exact: true }).click();
+  await page.locator(".desktop-nav").getByRole("link", { name: "Documentation", exact: true }).click();
   await page.getByRole("button", { name: "Node.js", exact: true }).click();
   await page.locator("[data-copy-code]").click();
   assert.match(await page.evaluate(() => navigator.clipboard.readText()), /baseURL: "https:\/\/ru\.shinyapi\.com\/v1"/);
@@ -302,7 +302,7 @@ try {
   // Mobile navigation, language control, and all public routes at narrow widths.
   for (const width of [390, 320, 768]) {
     await page.setViewportSize({ width, height: 844 });
-    for (const path of ["/", "/catalog/", "/docs/", "/legal/", "/status/"]) {
+    for (const path of ["/", "/catalog/", "/docs/", "/legal/", "/status/", "/downloads/"]) {
       await page.goto(origin + path + "?lang=ru");
       if (path === "/" || path === "/catalog/" || path === "/status/")
         await page.locator(".model-card").first().waitFor();
@@ -335,6 +335,44 @@ try {
       }
     }
   }
+  // Reused homepage styling does not introduce a dependency on the domestic host.
+  await page.setViewportSize({width:1440,height:1000});
+  await page.goto(origin + "/?lang=ru");
+  await page.locator(".model-card").first().waitFor();
+  assert.equal(await page.locator("body").evaluate(el => getComputedStyle(el).backgroundColor), "rgb(246, 244, 240)");
+  await page.locator("[data-theme-toggle]").click();
+  assert.equal(await page.locator("body").evaluate(el => getComputedStyle(el).backgroundColor), "rgb(17, 16, 15)");
+  await page.reload();
+  assert.ok(await page.locator("body").evaluate(el => el.classList.contains("dark")));
+  await page.locator("[data-theme-toggle]").click();
+  assert.ok(!/\p{Script=Han}/u.test(await page.locator("body").innerText()));
+  await page.goto(origin + "/downloads/?lang=ru");
+  const templateURL = await page.locator('[download="shiny-ru-connection.json"]').getAttribute("href");
+  const template = await (await context.request.get(templateURL)).json();
+  assert.equal(template.base_url, "https://ru.shinyapi.com/v1");
+  assert.ok(!("api_key" in template));
+  const download = page.waitForEvent("download");
+  await page.locator('[download="shiny-ru-connection.json"]').click();
+  assert.equal((await download).suggestedFilename(), "shiny-ru-connection.json");
+
+  // Real animation, optional motion and translated scene controls use the shared engine.
+  const motion = await browser.newContext({viewport:{width:1440,height:1000}, reducedMotion:"no-preference"});
+  try {
+    const animated = await motion.newPage();
+    const motionErrors = [];
+    animated.on("pageerror", e => motionErrors.push(e.message));
+    await animated.goto(origin + "/?lang=ru");
+    await animated.locator('[data-particle-canvas][data-ready="true"]').waitFor({timeout:20000});
+    await animated.locator("[data-particle-pause]").click();
+    assert.equal(await animated.locator("[data-particle-stage]").getAttribute("data-particle-state"), "paused");
+    assert.equal(await animated.locator("[data-particle-pause]").innerText(), "Продолжить");
+    assert.ok(!/\p{Script=Han}/u.test(await animated.locator("[data-particle-stage]").textContent()));
+    await animated.screenshot({path:resolve(root,"output/playwright/ru-home-animation.png")});
+    await animated.getByRole("button", {name:"English",exact:true}).click();
+    await animated.locator('[data-particle-canvas][data-ready="true"]').waitFor({timeout:20000});
+    assert.equal(await animated.locator('[data-particle-group="geometry"]').innerText(), "Geometry");
+    assert.deepEqual(motionErrors, []);
+  } finally { await motion.close(); }
   // Console navigation is intentionally native; preview cannot create a key.
   await page.goto(origin + "/?lang=ru");
   await page

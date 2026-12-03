@@ -1,4 +1,5 @@
 import config from "./config.mjs";
+import { homeContent } from "./home-content.mjs";
 import { translations, getLanguage } from "./i18n.mjs";
 import {
   renderPage,
@@ -41,6 +42,23 @@ let request,
   requestNumber = 0,
   toastTimer;
 const t = () => translations[language];
+let particleMount, renderNumber = 0, theme;
+try { theme = localStorage.getItem("shiny-ru-theme") || localStorage.getItem("newapi:theme:v1:mode"); } catch {}
+if (theme !== "light" && theme !== "dark") theme = "light";
+function applyTheme() {
+  document.body.classList.toggle("dark", theme === "dark");
+  document.querySelector('meta[name="theme-color"]')?.setAttribute("content", theme === "dark" ? "#11100f" : "#f6f4f0");
+  particleMount?.refreshTheme();
+}
+async function mountHomeParticles(serial) {
+  const stage = document.querySelector("[data-particle-stage]");
+  if (!stage) return;
+  try {
+    const {mountParticles} = await import("./particles.mjs");
+    if (serial !== renderNumber || !stage.isConnected) return;
+    particleMount = mountParticles(stage, homeContent[language].particles);
+  } catch { /* The local static artwork and all content remain usable. */ }
+}
 
 function saveLanguage(updateConsolePreference) {
   try {
@@ -102,12 +120,16 @@ function fillFilters() {
 }
 
 function render(updateConsolePreference = true) {
+  particleMount?.dispose(); particleMount = undefined;
+  const serial = ++renderNumber;
   document.documentElement.lang = language;
   document.title =
     path === "/"
       ? t().title
-      : `${path === "/catalog/" ? t().models : path === "/docs/" ? t().docs : path === "/status/" ? t().healthTitle : t().legal} — Shiny`;
+      : `${path === "/catalog/" ? t().models : path === "/docs/" ? t().docs : path === "/status/" ? t().healthTitle : path === "/downloads/" ? homeContent[language].downloads : t().legal} — Shiny`;
   root.innerHTML = renderPage(path, language, config);
+  applyTheme();
+  if (path === "/") setTimeout(() => mountHomeParticles(serial), 150);
   codeKind = "python";
   fillFilters();
   drawCatalog();
@@ -181,7 +203,11 @@ function closeMenu() {
 root.addEventListener("click", (event) => {
   const target = event.target.closest("button, a");
   if (!target) return;
-  if (target.matches("[data-lang]")) {
+  if (target.matches("[data-theme-toggle]")) {
+    theme = theme === "dark" ? "light" : "dark";
+    try { localStorage.setItem("shiny-ru-theme", theme); } catch {}
+    applyTheme();
+  } else if (target.matches("[data-lang]")) {
     language = getLanguage(target.dataset.lang);
     const url = new URL(location.href);
     url.searchParams.set("lang", language);
