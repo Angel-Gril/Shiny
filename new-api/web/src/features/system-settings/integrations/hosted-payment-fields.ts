@@ -80,6 +80,7 @@ export const hostedProviderNames: Record<HostedProvider, string> = {
   cryptocloud: 'CryptoCloud / Trybit',
   oxapay: 'OxaPay',
   apirone: 'Apirone',
+  cashera: 'Cashera',
 }
 
 export const hostedLiveOnlyProviders: HostedProvider[] = [
@@ -89,9 +90,11 @@ export const hostedLiveOnlyProviders: HostedProvider[] = [
   'freekassa',
   'lava',
   'apirone',
+  'cashera',
 ]
 
 export const hostedApprovedHostProviders: HostedProvider[] = [
+  'cashera',
   'cispay',
   'lianlian',
   'zpay',
@@ -101,6 +104,8 @@ export const hostedApprovedHostProviders: HostedProvider[] = [
 ]
 
 export const hostedProviderGuides: Partial<Record<HostedProvider, string>> = {
+  cashera:
+    'Cashera charges RUB for each top-up; no product catalog is needed. Leave payment method blank for hosted selection, or use sbp, card, mastercard, crypto or cryptobot. Card payments require at least 50 RUB. Enable callbacks and set X-Secret in the merchant dashboard; payments are credited only after an authenticated status check.',
   creem_native:
     'Use an active one-time Creem product with inclusive tax and business net pricing disabled. Custom top-ups require 1.00 to 999999.99 in the product currency.',
   waffo_pancake_native:
@@ -119,6 +124,7 @@ export const hostedProviderGuides: Partial<Record<HostedProvider, string>> = {
 }
 
 export const hostedProviderDocs: Record<HostedProvider, string> = {
+  cashera: 'https://docs.cashera.cash/payments/create',
   cispay: 'https://cispay.app/developers',
   lianlian: 'https://global.lianlianpay.com/docs/api_docs',
   nowpayments: 'https://documenter.getpostman.com/view/7907941/S1a32n38',
@@ -135,6 +141,15 @@ export const hostedProviderDocs: Record<HostedProvider, string> = {
   apirone: 'https://apirone.com/docs/invoices/',
 }
 export const hostedProviderFields: Record<HostedProvider, HostedTextField[]> = {
+  cashera: [
+    { key: 'api_key', label: 'Cashera API key (pk_)', secret: true },
+    {
+      key: 'webhook_secret',
+      label: 'Cashera callback secret (X-Secret)',
+      secret: true,
+    },
+    { key: 'payment_method', label: 'Cashera payment method (optional)' },
+  ],
   cispay: [
     { key: 'store_id', label: 'cisPay Shop ID' },
     { key: 'api_key', label: 'cisPay API Key', secret: true },

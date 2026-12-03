@@ -72,6 +72,55 @@ afterEach(() => {
 })
 
 describe('hosted payment admin form', () => {
+  it('keeps Cashera credentials private and rejects sandbox sales while showing its callback', async () => {
+    const user = userEvent.setup()
+    const config = {
+      ...fixtureConfig(),
+      currency: 'RUB',
+      environment: 'test',
+      accept_new: true,
+    }
+    const put = vi.spyOn(api, 'put').mockResolvedValue({
+      data: { success: true, data: { ...config, accept_new: false } },
+    })
+    const client = new QueryClient()
+    render(
+      <QueryClientProvider client={client}>
+        <HostedProviderForm
+          provider='cashera'
+          config={config}
+          serverAddress='https://test.example.com'
+        />
+      </QueryClientProvider>
+    )
+    expect(screen.getByLabelText('Cashera API key (pk_)')).toHaveAttribute(
+      'type',
+      'password'
+    )
+    expect(
+      screen.getByLabelText('Cashera callback secret (X-Secret)')
+    ).toHaveAttribute('type', 'password')
+    expect(
+      screen.getByLabelText('Cashera payment method (optional)')
+    ).toHaveValue('')
+    expect(
+      screen.getByText(
+        'https://test.example.com/api/payments/cashera/webhook/test'
+      )
+    ).toBeVisible()
+    expect(
+      screen.getByRole('switch', { name: 'Accept new payments' })
+    ).toHaveAttribute('aria-disabled', 'true')
+    await user.click(
+      screen.getByRole('button', { name: 'Save payment integration' })
+    )
+    await waitFor(() => expect(put).toHaveBeenCalled())
+    expect(put.mock.calls[0][1]).toMatchObject({
+      provider: 'cashera',
+      config: { accept_new: false, api_key: '', webhook_secret: '' },
+    })
+    client.clear()
+  })
   it('saves a pause while keeping blank secret fields and shows the RU callback', async () => {
     const user = userEvent.setup()
     const config = fixtureConfig()
@@ -361,24 +410,24 @@ describe('hosted payment admin form', () => {
     const list = screen.getByRole('tablist', { name: 'Payment provider' })
     expect(list).toHaveClass('max-w-full', 'overflow-x-auto')
     const tabs = screen.getAllByRole('tab')
-    expect(tabs).toHaveLength(13)
+    expect(tabs).toHaveLength(14)
     for (const tab of tabs) expect(tab).toHaveClass('flex-none')
     await user.click(first)
     await user.keyboard('{End}')
-    const last = screen.getByRole('tab', { name: 'Apirone' })
+    const last = screen.getByRole('tab', { name: 'Cashera' })
     expect(last).toHaveFocus()
     expect(last).toHaveAttribute('aria-selected', 'false')
     await user.keyboard('{Enter}')
     expect(last).toHaveAttribute('aria-selected', 'true')
-    expect(screen.getByLabelText('Apirone account ID')).toBeVisible()
+    expect(screen.getByLabelText('Cashera API key (pk_)')).toBeVisible()
     await user.keyboard('{ArrowLeft}')
     await user.keyboard('{Enter}')
-    expect(screen.getByRole('tab', { name: 'OxaPay' })).toHaveAttribute(
+    expect(screen.getByRole('tab', { name: 'Apirone' })).toHaveAttribute(
       'aria-selected',
       'true'
     )
-    expect(screen.getByLabelText('OxaPay Merchant API key')).toBeVisible()
-    expect(screen.getByLabelText('OxaPay Merchant API key')).toHaveAttribute(
+    expect(screen.getByLabelText('Apirone transfer key')).toBeVisible()
+    expect(screen.getByLabelText('Apirone transfer key')).toHaveAttribute(
       'type',
       'password'
     )

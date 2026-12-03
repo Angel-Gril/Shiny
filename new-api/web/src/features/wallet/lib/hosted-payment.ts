@@ -40,6 +40,7 @@ export function isHostedPayment(type: string): boolean {
     'cryptocloud',
     'oxapay',
     'apirone',
+    'cashera',
   ].includes(type)
 }
 

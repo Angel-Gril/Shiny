@@ -68,6 +68,8 @@ func NewHostedPaymentClient(provider string, cfg setting.HostedPaymentConfig) *H
 
 func (client *HostedPaymentClient) Create(ctx context.Context, order *model.HostedPayment, options HostedCheckoutOptions) (*HostedCheckout, error) {
 	switch client.Provider {
+	case "cashera":
+		return client.createCashera(ctx, order, options)
 	case "cispay":
 		return client.createCisPay(ctx, order, options)
 	case "zpay":
@@ -101,6 +103,8 @@ func (client *HostedPaymentClient) Create(ctx context.Context, order *model.Host
 
 func (client *HostedPaymentClient) VerifyWebhook(ctx context.Context, body []byte, headers http.Header) (*HostedPaymentEvent, error) {
 	switch client.Provider {
+	case "cashera":
+		return client.verifyCashera(body, headers)
 	case "cispay":
 		return client.verifyCisPay(body, headers)
 	case "zpay":
@@ -134,6 +138,8 @@ func (client *HostedPaymentClient) VerifyWebhook(ctx context.Context, body []byt
 
 func (client *HostedPaymentClient) Query(ctx context.Context, order *model.HostedPayment, remoteID, paymentID string) (*HostedPaymentResult, error) {
 	switch client.Provider {
+	case "cashera":
+		return client.queryCashera(ctx, order, remoteID)
 	case "cispay":
 		return client.queryCisPay(ctx, order, remoteID)
 	case "zpay":

@@ -24,7 +24,7 @@ const (
 )
 
 var HostedPaymentProviders = []string{"cispay", "lianlian", "nowpayments", "paypal", "zpay",
-	HostedProviderCreem, HostedProviderPancake, "platega", "freekassa", "lava", "cryptocloud", "oxapay", "apirone"}
+	HostedProviderCreem, HostedProviderPancake, "platega", "freekassa", "lava", "cryptocloud", "oxapay", "apirone", "cashera"}
 
 // Deployment selection controls new sales, not callbacks for already-created
 // orders. An operator can drain a removed provider without losing its keys.
@@ -104,11 +104,11 @@ type HostedPaymentSettings map[string]HostedPaymentConfig
 
 func DefaultHostedPaymentConfig(provider string) HostedPaymentConfig {
 	environment := "test"
-	if slices.Contains([]string{"nowpayments", "cispay", "zpay", "platega", "freekassa", "lava", "cryptocloud", "apirone"}, provider) {
+	if slices.Contains([]string{"nowpayments", "cispay", "zpay", "platega", "freekassa", "lava", "cryptocloud", "apirone", "cashera"}, provider) {
 		environment = "live" // This adapter uses the documented production invoice API.
 	}
 	currency := "USD"
-	if provider == "cispay" || provider == "platega" || provider == "freekassa" {
+	if provider == "cispay" || provider == "platega" || provider == "freekassa" || provider == "cashera" {
 		currency = "RUB"
 	} else if provider == "zpay" {
 		currency = "CNY"
@@ -162,6 +162,11 @@ func (cfg HostedPaymentConfig) Identity(provider string) string {
 		// The per-order callback token and coin/network must remain valid while
 		// pending invoices exist. The digest is never exposed to the browser.
 		identity += "\n" + cfg.PayCurrency + "\n" + cfg.WebhookSecret
+	}
+	if provider == "cashera" {
+		// Cashera has no merchant ID in its transaction response; pin the
+		// authenticating merchant key and callback credential for pending orders.
+		identity += "\n" + cfg.APIKey + "\n" + cfg.WebhookSecret
 	}
 	sum := sha256.Sum256([]byte(identity))
 	return hex.EncodeToString(sum[:])
@@ -220,6 +225,12 @@ func (cfg HostedPaymentConfig) Validate(provider string) error {
 		}
 	}
 	switch provider {
+	case "cashera":
+		if cfg.Environment != "live" || cfg.Currency != "RUB" || !strings.HasPrefix(cfg.APIKey, "pk_") || len(cfg.APIKey) <= 3 ||
+			cfg.WebhookSecret == "" || len(cfg.CheckoutHosts) == 0 ||
+			(cfg.PaymentMethod != "" && !slices.Contains([]string{"sbp", "card", "mastercard", "crypto", "cryptobot"}, cfg.PaymentMethod)) {
+			return errors.New("Cashera requires a live RUB merchant key, callback secret and approved checkout hosts")
+		}
 	case "cispay":
 		if !regexp.MustCompile(`^[0-9a-fA-F]{8}(?:-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}$`).MatchString(cfg.StoreID) || !strings.HasPrefix(cfg.APIKey, "cis_sec_") || strings.ContainsAny(cfg.APIKey, "\r\n") {
 			return errors.New("incomplete cisPay merchant configuration")
