@@ -141,6 +141,10 @@ export type SystemTaskFilters = {
 }
 
 export type SiteSettings = {
+  'ru_public_links.telegram_channel_url': string
+  'ru_public_links.telegram_group_url': string
+  'ru_public_links.support_url': string
+  'ru_public_links.support_email': string
   Notice: string
   SystemName: string
   Logo: string

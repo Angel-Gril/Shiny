@@ -20,7 +20,7 @@ export const homeContent = {
       "Пример для OpenAI-совместимых моделей. Доступные протоколы указаны в каталоге.",
     journeyLabel: "БЫСТРЫЙ СТАРТ",
     journeyTitle: "От аккаунта до результата.",
-    journeyText: "Три шага, чтобы перейти от настройки к своей задаче.",
+    journeyText: "Создайте аккаунт, получите ключ, пополните баланс и подключите клиент.",
     steps: [
       {
         title: "Создайте аккаунт",
@@ -29,16 +29,22 @@ export const homeContent = {
         tag: "01 · Аккаунт",
       },
       {
+        title: "Получите API-ключ",
+        text: "Создайте одним нажатием ключ для доступных вашему аккаунту моделей.",
+        link: "/keys",
+        tag: "02 · Ключ",
+      },
+      {
         title: "Пополните баланс",
         text: "Баланс — в USD. Оплата — в RUB или криптовалюте через подключённую кассу.",
         link: "/wallet",
-        tag: "02 · Баланс",
+        tag: "03 · Баланс",
       },
       {
-        title: "Получите API-ключ",
-        text: "Один ключ для доступных моделей. Скопируйте адрес API в свой клиент.",
-        link: "/keys",
-        tag: "03 · Подключение",
+        title: "Подключите клиент",
+        text: "Скопируйте адрес API и настройте SDK или приложение по инструкции.",
+        link: "/docs/#clients",
+        tag: "04 · Первый запрос",
       },
     ],
     tools: "Ваши инструменты",
@@ -97,6 +103,8 @@ export const homeContent = {
     ],
     support: "Поддержка",
     channel: "Telegram-канал",
+    community: "Сообщество",
+    emailSupport: "Поддержка по email",
     allFiles: "Файлы Shiny RU",
     filesIntro:
       "Настройки и материалы для подключения. Файлы относятся к этому сервису и не содержат личных API-ключей.",
@@ -172,7 +180,7 @@ export const homeContent = {
       "This example uses an OpenAI-compatible model. Check the catalog for supported protocols.",
     journeyLabel: "GET STARTED",
     journeyTitle: "From account to first result.",
-    journeyText: "Three steps from setup to your own task.",
+    journeyText: "Create an account, get a key, add funds and connect your client.",
     steps: [
       {
         title: "Create an account",
@@ -181,16 +189,22 @@ export const homeContent = {
         tag: "01 · Account",
       },
       {
+        title: "Get your API key",
+        text: "Create a key for the models available to your account in one click.",
+        link: "/keys",
+        tag: "02 · Key",
+      },
+      {
         title: "Add funds",
         text: "Your balance is in USD. Pay in RUB or crypto through the available checkout.",
         link: "/wallet",
-        tag: "02 · Balance",
+        tag: "03 · Balance",
       },
       {
-        title: "Get your API key",
-        text: "One key for available models. Paste the API address into your client.",
-        link: "/keys",
-        tag: "03 · Connection",
+        title: "Connect your client",
+        text: "Copy the API address and follow the guide for your SDK or application.",
+        link: "/docs/#clients",
+        tag: "04 · First request",
       },
     ],
     tools: "Your tools",
@@ -249,6 +263,8 @@ export const homeContent = {
     ],
     support: "Support",
     channel: "Telegram channel",
+    community: "Community",
+    emailSupport: "Email support",
     allFiles: "Shiny RU files",
     filesIntro:
       "Settings and resources for this service. These files contain no personal API keys.",

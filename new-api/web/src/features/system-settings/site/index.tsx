@@ -25,6 +25,10 @@ import {
 } from './section-registry.tsx'
 
 const defaultSiteSettings: SiteSettings = {
+  'ru_public_links.telegram_channel_url': 'https://t.me/shinyapi',
+  'ru_public_links.telegram_group_url': '',
+  'ru_public_links.support_url': '',
+  'ru_public_links.support_email': 'Ru_ShinyAPI@gmail.com',
   Notice: '',
   SystemName: 'New API',
   Logo: '',

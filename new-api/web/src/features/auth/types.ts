@@ -87,6 +87,13 @@ export interface ApiResponse<T = unknown> {
 // System Status
 // ============================================================================
 
+export interface RUPublicLinks {
+  telegram_channel_url: string
+  telegram_group_url: string
+  support_url: string
+  support_email: string
+}
+
 export interface SystemStatus {
   success?: boolean
   message?: string
@@ -140,6 +147,7 @@ export interface SystemStatus {
   // Allow direct access to common properties
   version?: string
   site_profile?: string
+  public_links?: RUPublicLinks
   ru_universal_keys?: boolean
   default_language?: string
   system_name?: string

@@ -8,6 +8,9 @@ export default Object.freeze({
   healthEndpoint: "/api/perf-metrics/summary?hours=24",
   supportEmail: "Ru_ShinyAPI@gmail.com",
   telegramUrl: "https://t.me/shinyapi",
+  // Fallbacks for older RU backends; /api/status public_links takes precedence.
+  telegramGroupUrl: "",
+  supportUrl: "",
   // RU-only downloads. Public HTTPS links; no signed URLs, keys or user files.
   // {name: "Client", title: {ru: "...", en: "..."}, description: {ru: "...", en: "..."}, url: "https://..."}
   resources: [],

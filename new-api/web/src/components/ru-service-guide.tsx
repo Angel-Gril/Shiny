@@ -22,6 +22,7 @@ import { useTranslation } from 'react-i18next'
 
 import { CopyButton } from '@/components/copy-button'
 import { Dialog } from '@/components/dialog'
+import { RUCommunityLinks } from '@/components/ru-community-links'
 import { Button } from '@/components/ui/button'
 import { useStatus } from '@/hooks/use-status'
 
@@ -90,6 +91,9 @@ export function RUServiceGuide(props: {
   const { t } = useTranslation()
   const { status } = useStatus()
   if (status?.site_profile !== 'ru') return null
+  if (props.context === 'overview') {
+    return <RUCommunityLinks className='mb-3 justify-start' />
+  }
   const compact = props.context === 'keys' || props.context === 'logs'
   const apiBase = `${window.location.origin}/v1`
   const descriptions = {
@@ -139,6 +143,7 @@ export function RUServiceGuide(props: {
           aria-label={t('Copy API address')}
         />
       </div>
+      <RUCommunityLinks className='mt-3 justify-start' />
       {!compact && (
         <>
           <p className='text-muted-foreground mt-2 max-w-3xl text-sm'>

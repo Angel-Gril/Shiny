@@ -38,7 +38,7 @@ let client: QueryClient
 
 async function renderGuide(
   profile: string,
-  context: 'overview' | 'keys' | 'wallet' | 'logs' = 'overview'
+  context: 'overview' | 'keys' | 'wallet' | 'logs' = 'wallet'
 ) {
   client.setQueryData(['status'], { site_profile: profile })
   const root = createRootRoute()
@@ -132,7 +132,7 @@ it('changing the interface language updates connection instructions and accessib
   expect(screen.getByRole('button', { name: 'Copy API address' })).toBeVisible()
   expect(
     screen.getByText(
-      'Choose a model, add funds, create a key, then review your usage.'
+      'Your wallet credit is measured in USD. Checkout shows the payment currency and exact amount. Verify a pending order before paying again.'
     )
   ).toBeVisible()
 })

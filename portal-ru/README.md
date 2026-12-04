@@ -41,7 +41,9 @@ node preview.mjs
 ## RU 文案和文件的独立配置
 
 - 首页正文、接入路径、付款说明、FAQ 和粒子控件翻译在 `src/home-content.mjs`；目录/教程/健康统计的既有翻译在 `src/i18n.mjs`。先维护俄语，再保持英语对应。文件名、模型 ID、SDK 标识符保留原文。
-- `site.config.mjs` 的 `supportEmail`、`telegramUrl` 和 `resources` 分别管理本站支持地址、公告频道、独立下载清单。资源项格式为 `{name, title:{ru,en}, description:{ru,en}, url:"https://…"}`；只展示 HTTPS URL，不允许含账号密码或脚本地址。不要放密钥、私有签名链接或用户文件。
+- 联系入口由 RU 后台“系统设置 → 站点 → 系统信息”的“社区与支持”维护：公告频道、用户群、客服链接和邮箱通过同源 `/api/status.data.public_links` 提供给门户、登录页和控制台。留空会隐藏入口；群组和客服未配置时不会用公告频道代替。公开链接不包含 Telegram Bot/OAuth 密钥。
+- `site.config.mjs` 的 `supportEmail`、`telegramUrl`、`telegramGroupUrl` 和 `supportUrl` 只作为旧后端缺少 `public_links` 或接口暂时不可用时的兼容默认值。后台返回空字段时不会恢复这些默认值。修改后台后，新加载的门户读取新配置，无需重新构建；已打开的门户可刷新查看。
+- `site.config.mjs` 的 `resources` 管理独立下载清单。资源项格式为 `{name, title:{ru,en}, description:{ru,en}, url:"https://…"}`；只展示 HTTPS URL，不允许含账号密码或脚本地址。不要放密钥、私有签名链接或用户文件。
 - 默认只提供自动生成的 `connection-info.json`，内容为 RU 地址及 `SHINY_API_KEY` 环境变量名，**不含 API Key**，不是可以直接导入所有客户端的通用配置。安装包可后续填写官方链接或 RU 自己的稳定 R2 URL，首页不自动复制主站文件或列出未提供的下载。
 - 本轮没有增加另一个内容管理后台或上传服务。以上公开源文件修改后重新构建、发布 RU 门户即可；主站内容工作台和 R2 配置不受影响。若以后需要浏览器维护文件，另配置 RU 独立内容服务与存储权限，不能让 RU 默认读取国内内容库。
 - 站内登录、注册、Key、钱包和控制台使用同标签页原生导航；主站样式复用不会把这些链接改回主域名。深浅色偏好保存在 `shiny-ru-theme`，语言继续与同源控制台的 `i18nextLng` 协作。

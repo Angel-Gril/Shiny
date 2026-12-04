@@ -18,6 +18,7 @@ const sourceNames = [
   "health.mjs",
   "home.mjs",
   "home-content.mjs",
+  "public-links.mjs",
   "skin.css",
 ];
 const files = new Map(

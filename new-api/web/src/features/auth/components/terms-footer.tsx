@@ -18,6 +18,7 @@ For commercial licensing, please contact support@quantumnous.com
 */
 import { useTranslation } from 'react-i18next'
 
+import { RUPublicContactLinks } from '@/components/ru-community-links'
 import { cn } from '@/lib/utils'
 
 import type { SystemStatus } from '../types'
@@ -43,7 +44,7 @@ export function TermsFooter({
   const hasPrivacyPolicy = Boolean(status?.privacy_policy_enabled)
 
   if (!hasUserAgreement && !hasPrivacyPolicy) {
-    return null
+    return <RUPublicContactLinks status={status} className={className} />
   }
 
   const agreementLink = {
@@ -66,29 +67,32 @@ export function TermsFooter({
   const [firstLink, secondLink] = activeLinks
 
   return (
-    <p className={cn('text-muted-foreground text-center text-xs', className)}>
-      {text}{' '}
-      {firstLink && (
-        <a
-          href={firstLink.href}
-          className='hover:text-primary underline underline-offset-4'
-        >
-          {t(firstLink.label)}
-        </a>
-      )}
-      {secondLink && (
-        <>
-          {' '}
-          {t('and')}{' '}
+    <>
+      <p className={cn('text-muted-foreground text-center text-xs', className)}>
+        {text}{' '}
+        {firstLink && (
           <a
-            href={secondLink.href}
+            href={firstLink.href}
             className='hover:text-primary underline underline-offset-4'
           >
-            {t(secondLink.label)}
+            {t(firstLink.label)}
           </a>
-        </>
-      )}
-      .
-    </p>
+        )}
+        {secondLink && (
+          <>
+            {' '}
+            {t('and')}{' '}
+            <a
+              href={secondLink.href}
+              className='hover:text-primary underline underline-offset-4'
+            >
+              {t(secondLink.label)}
+            </a>
+          </>
+        )}
+        .
+      </p>
+      <RUPublicContactLinks status={status} className='mt-3' />
+    </>
   )
 }

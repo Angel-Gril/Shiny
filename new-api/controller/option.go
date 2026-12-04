@@ -228,6 +228,16 @@ func UpdateOption(c *gin.Context) {
 			return
 		}
 	}
+	if field, ok := strings.CutPrefix(option.Key, "ru_public_links."); ok {
+		if !setting.IsRUSiteProfile() {
+			common.ApiErrorT(c, "These contact settings are available on the RU site only")
+			return
+		}
+		if err := system_setting.ValidateRUPublicLink(field, option.Value.(string)); err != nil {
+			common.ApiErrorT(c, err.Error())
+			return
+		}
+	}
 	switch option.Key {
 	case "GitHubOAuthEnabled":
 		if option.Value == "true" && common.GitHubClientId == "" {

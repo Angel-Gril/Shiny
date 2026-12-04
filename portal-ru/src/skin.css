@@ -190,6 +190,8 @@ body.ru-portal.dark {
   border-radius: 0 0 6px 6px;
   background: var(--paper);
   box-shadow: 0 12px 25px #0001;
+  max-height: calc(100dvh - 76px);
+  overflow-y: auto;
 }
 .ru-portal .mobile-nav a {
   display: block;
@@ -223,6 +225,26 @@ body.ru-portal.dark {
   gap: 12px 26px;
   font-size: 12px;
   color: var(--muted);
+}
+.ru-portal .community-links {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 12px 26px;
+}
+.ru-portal .community-links:empty {
+  display: none;
+}
+.ru-portal .home-support-links {
+  margin-top: 20px;
+  font-size: 13px;
+}
+.ru-portal .mobile-nav .community-links {
+  display: block;
+  border-top: 1px solid var(--line);
+  margin-top: 8px;
+}
+.ru-portal .mobile-nav .community-links:empty {
+  display: none;
 }
 .ru-portal .footer-bottom {
   display: flex;
@@ -689,7 +711,7 @@ body.ru-portal.dark {
 }
 .ru-portal .main-home .quick-grid {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 20px;
 }
 .ru-portal .main-home .quick-item {

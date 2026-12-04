@@ -8,7 +8,9 @@ import {
   codeExample,
   escapeHtml,
   publicRoutes,
+  renderPublicLinks,
 } from "./views.mjs";
+import { fetchPublicLinks, resolvePublicLinks } from "./public-links.mjs";
 import { fetchCatalog, filterModels } from "./catalog.mjs";
 import { fetchHealth } from "./health.mjs";
 import { describePrice } from "./billing.mjs";
@@ -34,6 +36,7 @@ if (explicitLanguage) preference = requestedLanguage;
 let language = getLanguage(preference);
 let catalog = { state: "loading", models: [], demo: false };
 let health = {state:"loading"};
+let publicLinks = resolvePublicLinks(null, config);
 let query = "",
   vendor = "",
   protocol = "",
@@ -127,7 +130,7 @@ function render(updateConsolePreference = true) {
     path === "/"
       ? t().title
       : `${path === "/catalog/" ? t().models : path === "/docs/" ? t().docs : path === "/status/" ? t().healthTitle : path === "/downloads/" ? homeContent[language].downloads : t().legal} — Shiny`;
-  root.innerHTML = renderPage(path, language, config);
+  root.innerHTML = renderPage(path, language, config, publicLinks);
   applyTheme();
   if (path === "/") setTimeout(() => mountHomeParticles(serial), 150);
   codeKind = "python";
@@ -271,3 +274,16 @@ document.addEventListener("click", (event) => {
 // A bilingual portal must not overwrite another console language on arrival.
 render(explicitLanguage || !consoleLanguage || sharedLanguage);
 loadCatalog();
+// Contacts are optional: an older/offline backend keeps static fallback links.
+// Update only the contact slots so a slow response cannot reset user interaction.
+const publicSettingsController = new AbortController();
+const publicSettingsTimer = setTimeout(() => publicSettingsController.abort(), 8000);
+fetchPublicLinks(config, publicSettingsController.signal)
+  .then((links) => {
+    publicLinks = links;
+    root.querySelectorAll("[data-public-links]").forEach((slot) => {
+      slot.innerHTML = renderPublicLinks(publicLinks, language);
+    });
+  })
+  .catch(() => { /* Public fallback contacts remain available. */ })
+  .finally(() => clearTimeout(publicSettingsTimer));
