@@ -24,10 +24,11 @@ import {
 } from '@tanstack/react-router'
 import type { AxiosRequestConfig } from 'axios'
 import i18next from 'i18next'
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { toast } from 'sonner'
 
 import { OAuthCallbackScreen } from '@/features/auth/components/oauth-callback-screen'
+import { TelegramRegistration } from '@/features/auth/components/telegram-registration'
 import {
   OAUTH_POPUP_CALLBACK_MESSAGE,
   OAUTH_POPUP_RESULT_MESSAGE,
@@ -44,11 +45,19 @@ import {
   consumeOAuthLoginRedirect,
   resolveOAuthCallbackMode,
 } from '@/features/auth/lib/oauth-callback-mode'
+import {
+  isTelegramRegistrationPending,
+  type TelegramRegistrationPending,
+} from '@/features/auth/lib/telegram-registration'
 import type { LoginResponse } from '@/features/auth/types'
 import { api } from '@/lib/api'
 import { handleServerError } from '@/lib/handle-server-error'
 import { AuthOperationError } from '@/lib/secure-verification'
 import { getServerErrorMessageKey } from '@/lib/server-error-message'
+
+type OAuthLoginResponse = Omit<LoginResponse, 'data'> & {
+  data?: LoginResponse['data'] | TelegramRegistrationPending
+}
 
 type OAuthRequestConfig = AxiosRequestConfig & {
   skipBusinessError?: boolean
@@ -64,12 +73,15 @@ interface OAuthPopupResult {
   message?: string
 }
 
-function OAuthCallback() {
+export function OAuthCallback() {
   const navigate = useNavigate()
   const { handleLoginResult } = useAuthRedirect()
+  const [registration, setRegistration] =
+    useState<TelegramRegistrationPending | null>(null)
+  const registrationRedirect = useRef<string | undefined>(undefined)
   const loginExchange = useRef<{
     key: string
-    request: Promise<{ data: LoginResponse }>
+    request: Promise<{ data: OAuthLoginResponse }>
   } | null>(null)
   const completedLogin = useRef<string | null>(null)
   const { provider } = useParams({ from: '/oauth/$provider' }) as {
@@ -197,6 +209,8 @@ function OAuthCallback() {
       void navigate({ href, replace: true })
     }
 
+    if (provider === 'telegram' && !code && !search.error) return
+
     if (!code && !search.error) {
       toast.error(i18next.t('Missing code'))
       safeNavigate('/sign-in', '/sign-in')
@@ -221,13 +235,35 @@ function OAuthCallback() {
         if (loginExchange.current?.key !== loginKey) {
           loginExchange.current = {
             key: loginKey,
-            request: api.get<LoginResponse>(`/api/oauth/${provider}`, config),
+            request: api.get<OAuthLoginResponse>(
+              `/api/oauth/${provider}`,
+              config
+            ),
           }
         }
         const response = await loginExchange.current.request
         if (!active) return
         if (response.data?.success) {
           completedLogin.current = loginKey
+          if (
+            provider === 'telegram' &&
+            isTelegramRegistrationPending(response.data.data)
+          ) {
+            const returnTo =
+              sanitizeAuthRedirect(
+                search.redirect ?? consumeOAuthLoginRedirect(state),
+                window.location.origin
+              ) ?? undefined
+            registrationRedirect.current = returnTo
+            setRegistration(response.data.data)
+            // Keep only the safe return destination. OAuth authorization code and
+            // state are single-use and must not be replayed after a page refresh.
+            await navigate({
+              href: `/oauth/telegram${returnTo ? `?redirect=${encodeURIComponent(returnTo)}` : ''}`,
+              replace: true,
+            })
+            return
+          }
           if (
             await handleLoginResult(
               response.data.data,
@@ -271,6 +307,26 @@ function OAuthCallback() {
     search.telegram_bind,
   ])
 
+  if (
+    provider === 'telegram' &&
+    mode === 'login' &&
+    (registration || (!search.code && !search.error))
+  ) {
+    return (
+      <TelegramRegistration
+        initialPending={registration ?? undefined}
+        onComplete={async (result) => {
+          const target =
+            registrationRedirect.current ??
+            sanitizeAuthRedirect(search.redirect, window.location.origin) ??
+            undefined
+          if (await handleLoginResult(result, target)) {
+            toast.success(i18next.t('Signed in successfully!'))
+          }
+        }}
+      />
+    )
+  }
   return <OAuthCallbackScreen provider={provider} mode={mode} />
 }
 

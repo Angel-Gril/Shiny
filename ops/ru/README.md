@@ -210,3 +210,16 @@ python ops/ru/readiness.py \
 若 `--ru-url` 为 `http://127.0.0.1:3001` 等内部管理地址，另传 `--ru-public-url https://ru.shinyapi.com`；站点地址将与后者比较。候选域名变化时使用实际候选公开 origin，避免把正确公开地址误判为错误。这个比较读取配置，不探测尚未部署的 DNS/TLS。
 
 本地双实例回归：先构建控制台及候选 Go 文件，再执行 `python ops/ru/tests/two_instance.py --binary <候选二进制绝对路径>`。脚本生成独立临时数据库与合成上游，不使用生产渠道/商户/Key；结束后关闭自身进程并清理临时文件。结果及尚未验证范围见 [验证记录](VALIDATION.md)。
+
+
+## Telegram 首次注册
+
+RU 可在“系统设置 → 登录认证 → OAuth 集成 → Telegram”启用“允许通过 Telegram 注册新账户”（`telegram.registration_enabled`）。该开关默认关闭；仅在 RU profile、全站注册和有效的 Telegram OAuth 均启用时生效。已配置的 Client ID/Client Secret 不需重新填写，邮箱注册/邮箱验证规则保持独立。
+
+新访客点击 Telegram 登录，官方授权返回后确认当前协议并通过站点启用的人机验证，即创建无密码、无邮箱的独立普通账户并登录；后续可在账户安全中绑定邮箱/其他登录方式。已有余额或 Key 的用户应先登录原账户再绑定 TG，系统不会按 TG 昵称、用户名或邮箱推断合并账户。TG 身份已绑定时继续登录原账户，包括原有二次验证要求。
+
+首次授权只产生 10 分钟的一次性注册流程。流程与 HttpOnly/Secure/SameSite=Lax 浏览器 Cookie 绑定，确认还需匹配页面展示的流程编号和当前协议摘要；多标签页身份切换、授权过期、配置变更、重复提交和关闭注册均不能创建另一账户。创建账户、TG 唯一归属与流程消费同一事务提交。没有数据库结构变更，不额外发放余额或创建 API Key。
+
+发布时使用匹配源码的 Go 与控制台完整构建，只切换 RU 服务；现有 RU 首页和主站版本不需要随之发布。保持 `/api/oauth/state` 和注册 POST 的同源校验，注册完成 POST 使用 Turnstile `signup` action。无需创建新的 Telegram 回调地址，仍为 `https://ru.shinyapi.com/oauth/telegram`。配置开关可立即暂停新 TG 注册，已有账户仍可正常 TG 登录。
+
+鉴权验证依据 OWASP Authentication、Session Management、OAuth2 和 CSRF Cheat Sheets，以及 Telegram 官方 OIDC 文档。验证覆盖真实签名/PKCE 测试授权码、浏览器绑定、协议/配置变更、重放、并发与 SQLite/MySQL/PostgreSQL 原子开户；线上验收需要站长通过真实 Telegram 完成一次首次注册和再次登录，不应由代理创建真实 TG 账号。

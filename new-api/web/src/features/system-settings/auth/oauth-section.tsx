@@ -39,6 +39,7 @@ import {
 import { Input } from '@/components/ui/input'
 import { Switch } from '@/components/ui/switch'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { useStatus } from '@/hooks/use-status'
 import { handleServerError } from '@/lib/handle-server-error'
 
 import { FormDirtyIndicator } from '../components/form-dirty-indicator'
@@ -82,7 +83,11 @@ const oauthSchema = z.object({
     user_info_endpoint: z.string(),
   }),
   TelegramOAuthEnabled: z.boolean(),
-  telegram: z.object({ client_id: z.string(), client_secret: z.string() }),
+  telegram: z.object({
+    client_id: z.string(),
+    client_secret: z.string(),
+    registration_enabled: z.boolean(),
+  }),
   LinuxDOOAuthEnabled: z.boolean(),
   LinuxDOClientId: z.string(),
   LinuxDOClientSecret: z.string(),
@@ -111,6 +116,7 @@ type FlatOAuthDefaults = {
   'oidc.token_endpoint': string
   'oidc.user_info_endpoint': string
   TelegramOAuthEnabled: boolean
+  'telegram.registration_enabled'?: boolean
   'telegram.client_id': string
   'telegram.client_secret': string
   LinuxDOOAuthEnabled: boolean
@@ -196,6 +202,7 @@ const buildFormDefaults = (defaults: FlatOAuthDefaults): OAuthFormValues => ({
   },
   TelegramOAuthEnabled: defaults.TelegramOAuthEnabled,
   telegram: {
+    registration_enabled: defaults['telegram.registration_enabled'] ?? false,
     client_id: defaults['telegram.client_id'] ?? '',
     client_secret: defaults['telegram.client_secret'] ?? '',
   },
@@ -224,6 +231,7 @@ const normalizeFormValues = (values: OAuthFormValues): FlatOAuthDefaults => ({
   'oidc.authorization_endpoint': values.oidc.authorization_endpoint,
   'oidc.token_endpoint': values.oidc.token_endpoint,
   'oidc.user_info_endpoint': values.oidc.user_info_endpoint,
+  'telegram.registration_enabled': values.telegram.registration_enabled,
   'telegram.client_id': values.telegram.client_id,
   'telegram.client_secret': values.telegram.client_secret,
   TelegramOAuthEnabled: values.TelegramOAuthEnabled,
@@ -245,6 +253,7 @@ type OAuthSectionProps = {
 export function OAuthSection(props: OAuthSectionProps) {
   const { t } = useTranslation()
   const updateOption = useUpdateOption()
+  const { status } = useStatus()
   const [activeTab, setActiveTab] = useState('github')
   const siteUrl = resolveOAuthSiteUrl(props.serverAddress, t('Site URL'))
   const githubCallbackUrl = buildOAuthCallbackUrl(
@@ -354,7 +363,15 @@ export function OAuthSection(props: OAuthSectionProps) {
     const normalized = normalizeFormValues(finalValues)
     const changedKeys = (
       Object.keys(normalized) as Array<keyof FlatOAuthDefaults>
-    ).filter((key) => normalized[key] !== baselineRef.current[key])
+    ).filter((key) => {
+      if (key === 'telegram.registration_enabled') {
+        return (
+          status?.site_profile === 'ru' &&
+          Boolean(normalized[key]) !== Boolean(baselineRef.current[key])
+        )
+      }
+      return normalized[key] !== baselineRef.current[key]
+    })
 
     if (changedKeys.length === 0) {
       toast.info(t('No changes to save'))
@@ -364,7 +381,7 @@ export function OAuthSection(props: OAuthSectionProps) {
     for (const key of changedKeys) {
       await updateOption.mutateAsync({
         key,
-        value: normalized[key],
+        value: normalized[key] ?? false,
       })
     }
 
@@ -856,6 +873,33 @@ export function OAuthSection(props: OAuthSectionProps) {
                     </SettingsSwitchItem>
                   )}
                 />
+
+                {status?.site_profile === 'ru' && (
+                  <FormField
+                    control={form.control}
+                    name='telegram.registration_enabled'
+                    render={({ field }) => (
+                      <SettingsSwitchItem>
+                        <SettingsSwitchContent>
+                          <FormLabel>
+                            {t('Allow new accounts with Telegram')}
+                          </FormLabel>
+                          <FormDescription>
+                            {t(
+                              'RU visitors can create an account after Telegram authorization, agreement consent and human verification. Email can be added later. Existing accounts still sign in normally.'
+                            )}
+                          </FormDescription>
+                        </SettingsSwitchContent>
+                        <FormControl>
+                          <Switch
+                            checked={field.value}
+                            onCheckedChange={field.onChange}
+                          />
+                        </FormControl>
+                      </SettingsSwitchItem>
+                    )}
+                  />
+                )}
 
                 <FormField
                   control={form.control}

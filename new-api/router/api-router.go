@@ -47,7 +47,9 @@ func SetApiRouter(router *gin.Engine) {
 		apiRouter.GET("/reset_password", middleware.ScopedCriticalRateLimit("password-reset"), middleware.TurnstileCheck("password_reset"), controller.SendPasswordResetEmail)
 		apiRouter.POST("/user/reset", middleware.ScopedCriticalRateLimit("password-reset"), anonymousRequestBodyLimit, controller.ResetPassword)
 		// OAuth routes - specific routes must come before :provider wildcard
-		apiRouter.POST("/oauth/state", middleware.CriticalRateLimit(), middleware.DisableCache(), middleware.TryUserAuth(), anonymousRequestBodyLimit, controller.GenerateOAuthCode)
+		apiRouter.GET("/oauth/telegram/registration", middleware.DisableCache(), controller.GetTelegramRegistration)
+		apiRouter.POST("/oauth/telegram/registration", middleware.SessionCookieOriginGuard(), middleware.ScopedCriticalRateLimit("telegram-register"), anonymousRequestBodyLimit, middleware.TurnstileCheck("signup"), middleware.DisableCache(), controller.CompleteTelegramRegistration)
+		apiRouter.POST("/oauth/state", middleware.SessionCookieOriginGuard(), middleware.CriticalRateLimit(), middleware.DisableCache(), middleware.TryUserAuth(), anonymousRequestBodyLimit, controller.GenerateOAuthCode)
 		apiRouter.POST("/oauth/email/bind/start", middleware.UserAuth(), middleware.CriticalRateLimit(), middleware.UserCriticalRateLimit("account-security"), middleware.EmailVerificationRateLimit(), middleware.DisableCache(), controller.EmailBindStart)
 		apiRouter.POST("/oauth/email/bind/resend", middleware.UserAuth(), middleware.CriticalRateLimit(), middleware.UserCriticalRateLimit("account-security"), middleware.EmailVerificationRateLimit(), middleware.DisableCache(), controller.EmailBindResend)
 		apiRouter.POST("/oauth/email/bind", middleware.UserAuth(), middleware.CriticalRateLimit(), middleware.UserCriticalRateLimit("account-security"), middleware.DisableCache(), controller.EmailBind)

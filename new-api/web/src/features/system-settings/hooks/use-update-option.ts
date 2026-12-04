@@ -28,6 +28,10 @@ import type { UpdateOptionRequest, UpdatePasskeyDomainsRequest } from '../types'
 
 // Configuration keys that require status refresh
 const STATUS_RELATED_KEYS = new Set([
+  'telegram.registration_enabled',
+  'TelegramOAuthEnabled',
+  'telegram.client_id',
+  'telegram.client_secret',
   'HeaderNavModules',
   'SidebarModulesAdmin',
   'Notice',

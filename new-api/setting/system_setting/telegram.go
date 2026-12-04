@@ -7,8 +7,9 @@ import (
 )
 
 type TelegramSettings struct {
-	ClientID     string `json:"client_id"`
-	ClientSecret string `json:"client_secret"`
+	ClientID            string `json:"client_id"`
+	ClientSecret        string `json:"client_secret"`
+	RegistrationEnabled bool   `json:"registration_enabled"`
 }
 
 var telegramSettings TelegramSettings

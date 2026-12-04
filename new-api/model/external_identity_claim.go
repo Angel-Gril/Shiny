@@ -3,6 +3,7 @@ package model
 import (
 	"errors"
 	"fmt"
+	"strconv"
 	"strings"
 	"time"
 
@@ -80,6 +81,37 @@ func GetUserByTelegramID(telegramID string) (*User, error) {
 	var user User
 	err := DB.Where("telegram_id = ?", telegramID).First(&user).Error
 	return &user, err
+}
+
+// CreateTelegramUserWithTx creates a new account and claims its verified
+// Telegram identity in the caller's transaction. Deleted legacy bindings still
+// reserve their identity. No account is selected by its username or display name.
+func CreateTelegramUserWithTx(tx *gorm.DB, user *User, telegramID string, inviterID int) error {
+	id, err := strconv.ParseUint(telegramID, 10, 64)
+	if tx == nil || user == nil || user.Id != 0 || err != nil || id == 0 || strconv.FormatUint(id, 10) != telegramID {
+		return errors.New("Telegram registration identity is invalid")
+	}
+	var existing int64
+	if err := tx.Unscoped().Model(&User{}).Where("telegram_id = ?", telegramID).Count(&existing).Error; err != nil {
+		return err
+	}
+	if existing != 0 {
+		return ErrExternalIdentityAlreadyClaimed
+	}
+	if err := tx.Model(&ExternalIdentityClaim{}).Where("provider = ? AND subject = ?", ExternalIdentityProviderTelegram, telegramID).Count(&existing).Error; err != nil {
+		return err
+	}
+	if existing != 0 {
+		return ErrExternalIdentityAlreadyClaimed
+	}
+	user.TelegramId = telegramID
+	user.InviterId = inviterID
+	if err := user.InsertWithTx(tx, inviterID); err != nil {
+		return err
+	}
+	// The unique durable claim resolves registrations racing after the reads
+	// above. A losing caller rolls its newly inserted user back with the flow.
+	return ClaimExternalIdentityWithTx(tx, ExternalIdentityProviderTelegram, telegramID, user.Id)
 }
 
 // BindTelegramForSessionWithTx preserves single ownership and the session that

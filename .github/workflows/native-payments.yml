@@ -49,17 +49,26 @@ jobs:
         with:
           go-version-file: new-api/go.mod
           cache-dependency-path: new-api/go.sum
-      - run: go test ./service ./controller -run '^(TestHosted|TestEpay|TestRUHosted|TestRUPublicLinks)' -count=1
+      - run: go test ./service ./controller -run '^(TestHosted|TestEpay|TestRUHosted|TestRUPublicLinks|TestTelegram)' -count=1
         working-directory: new-api
       - run: go test ./setting ./middleware ./i18n -count=1
         working-directory: new-api
-      - run: go test ./model -run '^(TestHostedPaymentDatabaseMatrix|TestRechargeEpay)' -count=1 -v
+      - run: go test ./model -run '^(TestHostedPaymentDatabaseMatrix|TestRechargeEpay|TestTelegramRegistration|TestCreateTelegramUser)' -count=1 -v
         working-directory: new-api
         env:
           TEST_MYSQL_DSN: root:fixture-ci-only@tcp(127.0.0.1:13316)/fixture?charset=utf8mb4&parseTime=True&loc=Local
           TEST_POSTGRES_DSN: postgres://postgres:fixture-ci-only@127.0.0.1:15321/fixture?sslmode=disable
           TEST_MYSQL_LOG_DSN: root:fixture-ci-only@tcp(127.0.0.1:13316)/fixture_logs?charset=utf8mb4&parseTime=True&loc=Local
           TEST_POSTGRES_LOG_DSN: postgres://postgres:fixture-ci-only@127.0.0.1:15321/fixture_logs?sslmode=disable
+      - name: Telegram authentication database matrix
+        run: |
+          for dialect in sqlite mysql postgres; do
+            TEST_SECURITY_DIALECT="$dialect" go test ./controller -run '^TestTelegram' -count=1
+          done
+        working-directory: new-api
+        env:
+          TEST_MYSQL_DSN: root:fixture-ci-only@tcp(127.0.0.1:13316)/fixture?charset=utf8mb4&parseTime=True&loc=Local
+          TEST_POSTGRES_DSN: postgres://postgres:fixture-ci-only@127.0.0.1:15321/fixture?sslmode=disable
   frontend:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
@@ -70,7 +79,7 @@ jobs:
         working-directory: new-api/web
       - run: bun run typecheck
         working-directory: new-api/web
-      - run: bunx vitest run src/features/wallet src/features/system-settings/integrations/__tests__/hosted-payments.test.tsx src/features/system-settings/integrations/__tests__/payment-operations.test.tsx src/features/system-settings/request-limits/__tests__/concurrency.test.tsx src/components/__tests__/ru-service-guide.test.tsx src/i18n/__tests__/site-language.test.ts src/features/dashboard/components/overview/__tests__ src/components/__tests__/ru-community-links.test.tsx src/features/system-settings/general/__tests__/public-links.test.tsx src/features/auth/components/__tests__/terms-footer.test.tsx --pool=forks --maxWorkers=1 --no-file-parallelism
+      - run: bunx vitest run src/features/wallet src/features/system-settings/integrations/__tests__/hosted-payments.test.tsx src/features/system-settings/integrations/__tests__/payment-operations.test.tsx src/features/system-settings/request-limits/__tests__/concurrency.test.tsx src/components/__tests__/ru-service-guide.test.tsx src/i18n/__tests__/site-language.test.ts src/features/dashboard/components/overview/__tests__ src/components/__tests__/ru-community-links.test.tsx src/features/system-settings/general/__tests__/public-links.test.tsx src/features/auth/components/__tests__ src/features/auth/lib/__tests__ src/features/system-settings/auth/__tests__ --pool=forks --maxWorkers=1 --no-file-parallelism
         working-directory: new-api/web
       - run: bunx oxlint -c .oxlintrc.json src/features/system-settings/integrations/hosted-* src/features/system-settings/integrations/__tests__/hosted-payments.test.tsx src/features/system-settings/integrations/__tests__/payment-operations.test.tsx src/features/system-settings/request-limits/rate-limit-section.tsx src/features/system-settings/request-limits/__tests__/concurrency.test.tsx src/components/ru-service-guide.tsx src/components/__tests__/ru-service-guide.test.tsx src/i18n/config.ts src/i18n/site-language.ts src/i18n/__tests__/site-language.test.ts src/features/wallet src/features/dashboard/components/overview/__tests__ src/components/__tests__/ru-community-links.test.tsx src/features/system-settings/general/__tests__/public-links.test.tsx src/features/auth/components/__tests__/terms-footer.test.tsx
         working-directory: new-api/web

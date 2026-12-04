@@ -12,11 +12,13 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"strings"
 	"sync"
 	"testing"
 	"time"
 
 	"github.com/QuantumNous/new-api/common"
+	"github.com/QuantumNous/new-api/middleware"
 	"github.com/QuantumNous/new-api/model"
 	"github.com/QuantumNous/new-api/oauth"
 	"github.com/QuantumNous/new-api/service"
@@ -60,7 +62,14 @@ type telegramOAuthFixture struct {
 func setupTelegramOAuthTest(t *testing.T) *telegramOAuthFixture {
 	t.Helper()
 	user, identity := setupSecurityEnrollmentTest(t)
+	logDB := model.LOG_DB
+	t.Cleanup(func() {
+		if connection, err := logDB.DB(); err == nil {
+			_ = connection.Close()
+		}
+	})
 	require.NoError(t, model.DB.AutoMigrate(&model.ExternalIdentityClaim{}, &model.Option{}))
+	require.NoError(t, model.LOG_DB.AutoMigrate(&model.Log{}))
 	previousEnabled := common.TelegramOAuthEnabled
 	previousSettings := *system_setting.GetTelegramSettings()
 	previousAddress := system_setting.ServerAddress
@@ -461,4 +470,279 @@ func TestTelegramOAuthConcurrentBindingHasSingleOwner(t *testing.T) {
 	require.NoError(t, model.DB.Where("provider = ? AND subject = ?", "telegram", "42").Find(&claims).Error)
 	require.Len(t, claims, 1)
 	assert.Equal(t, owners[0].Id, claims[0].UserId)
+}
+
+// telegramSignupCeremony executes the real signed-code callback while retaining
+// only browser cookies. Provider tokens never leave the server under test.
+func telegramSignupCeremony(t *testing.T, fixture *telegramOAuthFixture, id int) (*httptest.ResponseRecorder, []*http.Cookie) {
+	t.Helper()
+	start := securityEnrollmentRequest("POST", "/api/oauth/state", `{"provider":"telegram","intent":"login"}`, "", service.AuthIdentity{}, GenerateOAuthCode)
+	var response struct {
+		Success bool `json:"success"`
+		Data    struct {
+			State string `json:"flow_token"`
+			URL   string `json:"authorization_url"`
+		} `json:"data"`
+	}
+	require.NoError(t, common.Unmarshal(start.Body.Bytes(), &response))
+	require.True(t, response.Success, start.Body.String())
+	u, err := url.Parse(response.Data.URL)
+	require.NoError(t, err)
+	fixture.mutex.Lock()
+	fixture.grants[response.Data.State] = telegramTestGrant{challenge: u.Query().Get("code_challenge"), claims: telegramIdentityClaims(id), key: fixture.key}
+	fixture.mutex.Unlock()
+	cookies := start.Result().Cookies()
+	callback := securityEnrollmentRequest("GET", "/api/oauth/telegram?"+url.Values{"state": {response.Data.State}, "code": {response.Data.State}}.Encode(), "", "", service.AuthIdentity{}, func(c *gin.Context) {
+		for _, cookie := range cookies {
+			c.Request.AddCookie(cookie)
+		}
+		c.Params = gin.Params{{Key: "provider", Value: "telegram"}}
+		HandleOAuth(c)
+	})
+	cookies = append(cookies, callback.Result().Cookies()...)
+	return callback, cookies
+}
+
+func telegramRegistrationRequest(method, body string, cookies []*http.Cookie, handler gin.HandlerFunc) *httptest.ResponseRecorder {
+	return securityEnrollmentRequest(method, "/api/oauth/telegram/registration", body, "", service.AuthIdentity{}, func(c *gin.Context) {
+		for _, cookie := range cookies {
+			c.Request.AddCookie(cookie)
+		}
+		handler(c)
+	})
+}
+
+func enableTelegramSignupFixture(t *testing.T) *telegramOAuthFixture {
+	t.Helper()
+	f := setupTelegramOAuthTest(t)
+	t.Setenv("SHINY_SITE_PROFILE", "ru")
+	previous := common.RegisterEnabled
+	common.RegisterEnabled = true
+	t.Cleanup(func() { common.RegisterEnabled = previous })
+	system_setting.GetTelegramSettings().RegistrationEnabled = true
+	previousLegal := *system_setting.GetLegalSettings()
+	*system_setting.GetLegalSettings() = system_setting.LegalSettings{UserAgreement: "Fixture terms", PrivacyPolicy: "Fixture privacy"}
+	t.Cleanup(func() { *system_setting.GetLegalSettings() = previousLegal })
+	return f
+}
+
+func TestTelegramRegistrationCreatesIndependentPasswordlessAccountAfterConsent(t *testing.T) {
+	f := enableTelegramSignupFixture(t)
+	previousEmail := common.EmailVerificationEnabled
+	common.EmailVerificationEnabled = true
+	t.Cleanup(func() { common.EmailVerificationEnabled = previousEmail })
+	callback, cookies := telegramSignupCeremony(t, f, 10001)
+	assert.Contains(t, callback.Body.String(), `"action":"telegram_registration"`)
+	assert.NotContains(t, callback.Body.String(), "access_token")
+	for _, cookie := range cookies {
+		assert.True(t, cookie.HttpOnly)
+		assert.Equal(t, http.SameSiteLaxMode, cookie.SameSite)
+	}
+	var count int64
+	require.NoError(t, model.DB.Model(&model.User{}).Where("telegram_id = ?", "10001").Count(&count).Error)
+	assert.Zero(t, count)
+	get := telegramRegistrationRequest("GET", "", cookies, GetTelegramRegistration)
+	assert.Contains(t, get.Body.String(), `"action":"telegram_registration"`)
+	assert.Equal(t, "no-store", get.Header().Get("Cache-Control"))
+	body := telegramSignupBody(t, cookies, true, telegramLegalVersion())
+	completed := telegramRegistrationRequest("POST", body, cookies, CompleteTelegramRegistration)
+	var result securityEnrollmentResponse
+	require.NoError(t, common.Unmarshal(completed.Body.Bytes(), &result))
+	require.True(t, result.Success, completed.Body.String())
+	assert.Contains(t, string(result.Data), "access_token")
+	created, err := model.GetUserByTelegramID("10001")
+	require.NoError(t, err)
+	assert.Empty(t, created.Email)
+	assert.Empty(t, created.Password)
+	assert.Equal(t, common.RoleCommonUser, created.Role)
+	assert.Equal(t, "default", created.Group)
+	assert.NotEqual(t, f.user.Id, created.Id)
+	replay := telegramRegistrationRequest("POST", body, cookies, CompleteTelegramRegistration)
+	assert.Contains(t, replay.Body.String(), `"success":false`)
+	require.NoError(t, model.DB.Model(&model.User{}).Where("telegram_id = ?", "10001").Count(&count).Error)
+	assert.EqualValues(t, 1, count)
+	login, _ := telegramSignupCeremony(t, f, 10001)
+	assert.Contains(t, login.Body.String(), "access_token")
+	assert.NotContains(t, login.Body.String(), `"action":"telegram_registration"`)
+}
+
+func TestTelegramRegistrationRejectsWrongBrowserPolicyChangesAndExpiredFlows(t *testing.T) {
+	f := enableTelegramSignupFixture(t)
+	_, cookies := telegramSignupCeremony(t, f, 10002)
+	request := func(agreed bool, version string, jar []*http.Cookie) *httptest.ResponseRecorder {
+		var descriptor struct {
+			Data struct {
+				ID string `json:"registration_id"`
+			} `json:"data"`
+		}
+		require.NoError(t, common.Unmarshal(telegramRegistrationRequest("GET", "", cookies, GetTelegramRegistration).Body.Bytes(), &descriptor))
+		b, _ := common.Marshal(map[string]any{"agreed": agreed, "legal_version": version, "registration_id": descriptor.Data.ID})
+		return telegramRegistrationRequest("POST", string(b), jar, CompleteTelegramRegistration)
+	}
+	assert.Contains(t, request(false, telegramLegalVersion(), cookies).Body.String(), `"success":false`)
+	assert.Contains(t, request(true, "stale-legal", cookies).Body.String(), `"success":false`)
+	registrationOnly := []*http.Cookie{}
+	for _, cookie := range cookies {
+		if cookie.Name == telegramCookieName("registration") {
+			registrationOnly = append(registrationOnly, cookie)
+		}
+	}
+	assert.Contains(t, request(true, telegramLegalVersion(), registrationOnly).Body.String(), `"success":false`)
+	system_setting.GetTelegramSettings().RegistrationEnabled = false
+	assert.Contains(t, request(true, telegramLegalVersion(), cookies).Body.String(), `"success":false`)
+	system_setting.GetTelegramSettings().RegistrationEnabled = true
+	original := system_setting.GetTelegramSettings().ClientID
+	system_setting.GetTelegramSettings().ClientID = "changed-client"
+	assert.Contains(t, request(true, telegramLegalVersion(), cookies).Body.String(), `"success":false`)
+	system_setting.GetTelegramSettings().ClientID = original
+	common.RegisterEnabled = false
+	assert.Contains(t, request(true, telegramLegalVersion(), cookies).Body.String(), `"success":false`)
+	common.RegisterEnabled = true
+	require.NoError(t, model.DB.Model(&model.AuthFlow{}).Where("purpose = ?", telegramRegistrationPurpose).Update("expires_at", time.Now().Add(-time.Minute)).Error)
+	assert.Contains(t, request(true, telegramLegalVersion(), cookies).Body.String(), `"success":false`)
+	var users int64
+	require.NoError(t, model.DB.Model(&model.User{}).Where("telegram_id = ?", "10002").Count(&users).Error)
+	assert.Zero(t, users)
+}
+
+func TestTelegramRegistrationCannotConsumeAnotherBrowsersCallback(t *testing.T) {
+	enableTelegramSignupFixture(t)
+	start := securityEnrollmentRequest("POST", "/api/oauth/state", `{"provider":"telegram","intent":"login"}`, "", service.AuthIdentity{}, GenerateOAuthCode)
+	var result struct {
+		Data struct {
+			State string `json:"flow_token"`
+		} `json:"data"`
+	}
+	require.NoError(t, common.Unmarshal(start.Body.Bytes(), &result))
+	rejected := telegramOAuthCallback(result.Data.State, "not-exchanged", service.AuthIdentity{})
+	assert.Contains(t, rejected.Body.String(), `"success":false`)
+	_, err := model.GetAuthFlow(result.Data.State, model.AuthFlowMatch{Purpose: model.AuthFlowPurposeOAuth, Provider: "telegram"})
+	require.NoError(t, err)
+}
+
+func TestTelegramRegistrationEndpointRequiresOriginAndHumanVerification(t *testing.T) {
+	f := enableTelegramSignupFixture(t)
+	_, cookies := telegramSignupCeremony(t, f, 10003)
+	previousSecure, previousTurnstile := common.SessionCookieSecure, common.TurnstileCheckEnabled
+	common.SessionCookieSecure = true
+	common.TurnstileCheckEnabled = true
+	t.Cleanup(func() { common.SessionCookieSecure = previousSecure; common.TurnstileCheckEnabled = previousTurnstile })
+	engine := gin.New()
+	engine.POST("/api/oauth/telegram/registration", middleware.SessionCookieOriginGuard(), middleware.TurnstileCheck("signup"), CompleteTelegramRegistration)
+	for _, origin := range []string{"https://attacker.example", "http://example.com"} {
+		w := httptest.NewRecorder()
+		r := httptest.NewRequest("POST", "http://example.com/api/oauth/telegram/registration", strings.NewReader(`{"agreed":true}`))
+		r.Header.Set("Origin", origin)
+		for _, cookie := range cookies {
+			r.AddCookie(cookie)
+		}
+		engine.ServeHTTP(w, r)
+		if origin == "https://attacker.example" {
+			assert.Equal(t, http.StatusForbidden, w.Code)
+		} else {
+			assert.Contains(t, w.Body.String(), "Turnstile verification failed")
+		}
+	}
+	var count int64
+	require.NoError(t, model.DB.Model(&model.User{}).Where("telegram_id = ?", "10003").Count(&count).Error)
+	assert.Zero(t, count)
+}
+
+func TestTelegramRegistrationStaysDisabledOnMainAndForPausedRegistration(t *testing.T) {
+	f := enableTelegramSignupFixture(t)
+	for _, kind := range []string{"main", "global", "telegram"} {
+		t.Run(kind, func(t *testing.T) {
+			t.Setenv("SHINY_SITE_PROFILE", "ru")
+			common.RegisterEnabled = true
+			system_setting.GetTelegramSettings().RegistrationEnabled = true
+			switch kind {
+			case "main":
+				t.Setenv("SHINY_SITE_PROFILE", "")
+			case "global":
+				common.RegisterEnabled = false
+			case "telegram":
+				system_setting.GetTelegramSettings().RegistrationEnabled = false
+			}
+			callback, _ := telegramSignupCeremony(t, f, 10004)
+			assert.Contains(t, callback.Body.String(), "TELEGRAM_ACCOUNT_NOT_BOUND")
+			var count int64
+			require.NoError(t, model.DB.Model(&model.User{}).Where("telegram_id = ?", "10004").Count(&count).Error)
+			assert.Zero(t, count)
+		})
+	}
+}
+
+func TestTelegramRegistrationDeletedIdentityAndParallelCompletionCannotCreateDuplicates(t *testing.T) {
+	f := enableTelegramSignupFixture(t)
+	_, cookies := telegramSignupCeremony(t, f, 10005)
+	body := telegramSignupBody(t, cookies, true, telegramLegalVersion())
+	responses := make(chan *httptest.ResponseRecorder, 2)
+	for range 2 {
+		go func() { responses <- telegramRegistrationRequest("POST", body, cookies, CompleteTelegramRegistration) }()
+	}
+	success := 0
+	for range 2 {
+		var result securityEnrollmentResponse
+		require.NoError(t, common.Unmarshal((<-responses).Body.Bytes(), &result))
+		if result.Success {
+			success++
+		}
+	}
+	assert.Equal(t, 1, success)
+	var count int64
+	require.NoError(t, model.DB.Model(&model.User{}).Where("telegram_id = ?", "10005").Count(&count).Error)
+	assert.EqualValues(t, 1, count)
+	// A previously deleted identity cannot be re-registered or selected as another account.
+	deleted := model.User{Username: "deleted-tg-signup", AffCode: "deleted-signup", TelegramId: "10006", Status: common.UserStatusEnabled}
+	require.NoError(t, model.DB.Create(&deleted).Error)
+	require.NoError(t, model.DB.Delete(&deleted).Error)
+	_, deletedCookies := telegramSignupCeremony(t, f, 10006)
+	result := telegramRegistrationRequest("POST", telegramSignupBody(t, deletedCookies, true, telegramLegalVersion()), deletedCookies, CompleteTelegramRegistration)
+	assert.Contains(t, result.Body.String(), `"success":false`)
+	require.NoError(t, model.DB.Unscoped().Model(&model.User{}).Where("telegram_id = ?", "10006").Count(&count).Error)
+	assert.EqualValues(t, 1, count)
+}
+
+func telegramSignupBody(t *testing.T, cookies []*http.Cookie, agreed bool, version string) string {
+	t.Helper()
+	var descriptor struct {
+		Data struct {
+			ID string `json:"registration_id"`
+		} `json:"data"`
+	}
+	require.NoError(t, common.Unmarshal(telegramRegistrationRequest("GET", "", cookies, GetTelegramRegistration).Body.Bytes(), &descriptor))
+	b, err := common.Marshal(map[string]any{"agreed": agreed, "legal_version": version, "registration_id": descriptor.Data.ID})
+	require.NoError(t, err)
+	return string(b)
+}
+
+func TestTelegramRegistrationRejectsConsentForAnotherCeremony(t *testing.T) {
+	f := enableTelegramSignupFixture(t)
+	_, first := telegramSignupCeremony(t, f, 11001)
+	body := telegramSignupBody(t, first, true, telegramLegalVersion())
+	// Same browser binding, but a later verified identity becomes the pending cookie.
+	ctx, _ := gin.CreateTestContext(httptest.NewRecorder())
+	ctx.Request = httptest.NewRequest("GET", "/", nil)
+	for _, cookie := range first {
+		ctx.Request.AddCookie(cookie)
+	}
+	var original telegramRegistrationState
+	_, _, original, err := pendingTelegramRegistration(ctx)
+	require.NoError(t, err)
+	payload, err := common.Marshal(telegramRegistrationState{TelegramID: "11002", Name: "Second identity", BrowserBinding: original.BrowserBinding, Configuration: telegramConfigurationVersion()})
+	require.NoError(t, err)
+	token, _, err := model.CreateAuthFlow(model.AuthFlowCreate{Purpose: telegramRegistrationPurpose, Provider: "telegram", Intent: "register", Payload: string(payload), ExpiresAt: time.Now().Add(time.Minute)})
+	require.NoError(t, err)
+	second := []*http.Cookie{}
+	for _, cookie := range first {
+		if cookie.Name != telegramCookieName("registration") {
+			second = append(second, cookie)
+		}
+	}
+	second = append(second, &http.Cookie{Name: telegramCookieName("registration"), Value: token})
+	result := telegramRegistrationRequest("POST", body, second, CompleteTelegramRegistration)
+	assert.Contains(t, result.Body.String(), `"success":false`)
+	var count int64
+	require.NoError(t, model.DB.Model(&model.User{}).Where("telegram_id IN ?", []string{"11001", "11002"}).Count(&count).Error)
+	assert.Zero(t, count)
 }

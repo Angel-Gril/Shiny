@@ -15,6 +15,7 @@ import (
 	"github.com/QuantumNous/new-api/model"
 	"github.com/QuantumNous/new-api/oauth"
 	"github.com/QuantumNous/new-api/service"
+	"github.com/QuantumNous/new-api/setting"
 	"github.com/gin-gonic/gin"
 	"gorm.io/gorm"
 )
@@ -35,6 +36,7 @@ type oauthFlowPayload struct {
 	Telegram        *oauth.TelegramOAuthFlow       `json:"telegram,omitempty"`
 	SessionIdentity *service.AuthIdentity          `json:"session_identity,omitempty"`
 	Authorization   *model.AuthFlowAuthorization   `json:"authorization,omitempty"`
+	BrowserBinding  string                         `json:"browser_binding,omitempty"`
 }
 
 // providerParams returns the params of messages that name the OAuth provider.
@@ -71,6 +73,14 @@ func GenerateOAuthCode(c *gin.Context) {
 			return
 		}
 		flowPayload.Telegram = telegramFlow
+		if setting.IsRUSiteProfile() && request.Intent == model.AuthFlowIntentLogin {
+			binding, err := telegramBrowserBinding(c)
+			if err != nil {
+				writeSecurityOperationError(c, err)
+				return
+			}
+			flowPayload.BrowserBinding = binding
+		}
 	}
 	if request.Intent == model.AuthFlowIntentBind || request.Intent == model.AuthFlowIntentVerify {
 		identity, ok := middleware.GetSessionAuthIdentity(c)
@@ -215,6 +225,7 @@ func HandleOAuth(c *gin.Context) {
 			return
 		}
 		if pendingFlow.Intent != model.AuthFlowIntentLogin {
+			// Binding and verification keep their existing session-bound checks.
 			identity, _ := middleware.GetSessionAuthIdentity(c)
 			if telegramPayload.SessionIdentity == nil || *telegramPayload.SessionIdentity != identity {
 				writeSecurityOperationError(c, model.ErrAuthFlowInvalid)
@@ -226,6 +237,10 @@ func HandleOAuth(c *gin.Context) {
 			}
 		}
 		c.Set(oauth.TelegramOAuthFlowContextKey, telegramPayload.Telegram)
+		if pendingFlow.Intent == model.AuthFlowIntentLogin && telegramPayload.BrowserBinding != "" && !validTelegramBrowser(c, telegramPayload.BrowserBinding) {
+			writeSecurityOperationError(c, model.ErrAuthFlowInvalid)
+			return
+		}
 	}
 	if !provider.IsEnabled() {
 		common.ApiErrorT(c, "{{provider}} login and registration has not been enabled by administrator", providerParams(provider.GetName()))
@@ -314,6 +329,10 @@ func handleOAuthLogin(c *gin.Context, provider oauth.Provider, oauthUser *oauth.
 	}
 	user, migration, err := findOrCreateOAuthUser(c, provider, oauthUser, token, payload.AffiliateCode)
 	if err != nil {
+		if errors.Is(err, oauth.ErrTelegramAccountNotBound) && telegramRegistrationEnabled() && payload.BrowserBinding != "" {
+			beginTelegramRegistration(c, oauthUser, payload)
+			return
+		}
 		if errors.Is(err, model.ErrEmailAlreadyTaken) {
 			common.ApiErrorT(c, "Email address is already in use")
 			return

@@ -7788,6 +7788,19 @@
     "The existing order may still be processed. Creating another order does not cancel it. Check its status before paying again.": "现有订单仍可能继续处理，创建新订单不会取消旧订单。请先查询状态，避免重复付款。",
     "Start a new top-up": "开始新的充值",
     "Order Number": "订单号",
-    "Your payment is verified and the wallet credit is available.": "付款已确认，充值额度已到账。"
+    "Your payment is verified and the wallet credit is available.": "付款已确认，充值额度已到账。",
+    "Create your account with Telegram": "通过 Telegram 创建账户",
+    "Your Telegram identity is verified. Confirm below to create a separate account. Email is optional and can be added later.": "Telegram 身份已验证，请确认创建独立账户。邮箱为可选项，可稍后绑定。",
+    "Loading registration details...": "正在加载注册信息…",
+    "Already have an account? Sign in to it and link Telegram in account security to keep your existing balance and keys.": "已有账户？请先登录原账户，再到账号安全绑定 Telegram，以保留原有余额和密钥。",
+    "Sign in to an existing account": "登录已有账户",
+    "Start Telegram login again": "重新通过 Telegram 登录",
+    "Reload registration details": "重新加载注册信息",
+    "Telegram registration expired. Start Telegram login again.": "Telegram 注册已过期，请重新授权登录。",
+    "Telegram registration is unavailable. Start Telegram login again.": "Telegram 注册暂不可用，请重新授权登录。",
+    "Allow new accounts with Telegram": "允许通过 Telegram 注册新账户",
+    "RU visitors can create an account after Telegram authorization, agreement consent and human verification. Email can be added later. Existing accounts still sign in normally.": "RU 访客完成 Telegram 授权、协议确认和人机验证后可创建账户，邮箱可稍后绑定；已有账户仍正常登录。",
+    "Review and accept the current agreements before creating your Telegram account": "创建 Telegram 账户前请阅读并接受当前协议",
+    "Telegram registration completed after accepting agreements version {{version}}": "已通过 Telegram 注册并接受协议版本 {{version}}"
   }
 }
