@@ -75,7 +75,7 @@ export const paymentCheckLabels: Record<string, string> = {
 }
 
 export async function checkHostedPayment(
-  record: TopupRecord
+  record: Pick<TopupRecord, 'trade_no' | 'payment_provider' | 'payment_method'>
 ): Promise<ApiResponse<{ status: string; payment_check_status: string }>> {
   const provider = record.payment_provider || record.payment_method
   if (!isHostedPayment(provider)) {
@@ -84,6 +84,34 @@ export async function checkHostedPayment(
   const response = await api.post<
     ApiResponse<{ status: string; payment_check_status: string }>
   >(`/api/user/payments/${provider}/check`, { trade_no: record.trade_no })
+  return response.data
+}
+
+export interface HostedPaymentStatus {
+  trade_no: string
+  provider: string
+  status: TopupRecord['status']
+  payment_state: string
+  payment_amount: string
+  currency: string
+  credited_quota: number
+  payment_check_status: string
+  last_checked_at: number
+  checkout_url: string
+}
+
+export async function getHostedPaymentStatus(
+  provider: string,
+  orderId: string,
+  signal?: AbortSignal
+): Promise<ApiResponse<HostedPaymentStatus>> {
+  if (!isHostedPayment(provider)) {
+    throw new Error('Unsupported payment provider')
+  }
+  const response = await api.get<ApiResponse<HostedPaymentStatus>>(
+    `/api/user/payments/${provider}/orders/${encodeURIComponent(orderId)}`,
+    { signal }
+  )
   return response.data
 }
 

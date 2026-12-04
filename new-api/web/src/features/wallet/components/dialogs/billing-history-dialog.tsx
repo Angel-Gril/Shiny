@@ -47,17 +47,20 @@ import {
   formatTimestamp,
 } from '../../lib/billing'
 import { isHostedPayment, paymentCheckLabels } from '../../lib/hosted-payment'
+import type { TopupRecord } from '../../types'
 
 interface BillingHistoryDialogProps {
   open: boolean
   onOpenChange: (open: boolean) => void
   onDataRefresh?: () => void | Promise<void>
+  onResumePayment?: (record: TopupRecord) => void
 }
 
 export function BillingHistoryDialog({
   open,
   onOpenChange,
   onDataRefresh,
+  onResumePayment,
 }: BillingHistoryDialogProps) {
   const { t, i18n } = useTranslation()
   const locale = toIntlLocale(i18n.resolvedLanguage || i18n.language)
@@ -291,18 +294,29 @@ export function BillingHistoryDialog({
                                 )}
                               </p>
                             ) : (
-                              <Button
-                                size='sm'
-                                variant='outline'
-                                disabled={Boolean(checkingTradeNo)}
-                                onClick={() => handleCheckPayment(record)}
-                              >
-                                {t(
-                                  checkingTradeNo === record.trade_no
-                                    ? 'Verifying...'
-                                    : 'Check payment status'
+                              <div className='flex flex-wrap gap-2'>
+                                {onResumePayment && (
+                                  <Button
+                                    size='sm'
+                                    variant='outline'
+                                    onClick={() => onResumePayment(record)}
+                                  >
+                                    {t('Continue payment')}
+                                  </Button>
                                 )}
-                              </Button>
+                                <Button
+                                  size='sm'
+                                  variant='outline'
+                                  disabled={Boolean(checkingTradeNo)}
+                                  onClick={() => handleCheckPayment(record)}
+                                >
+                                  {t(
+                                    checkingTradeNo === record.trade_no
+                                      ? 'Verifying...'
+                                      : 'Check payment status'
+                                  )}
+                                </Button>
+                              </div>
                             )}
                           </div>
                         )}

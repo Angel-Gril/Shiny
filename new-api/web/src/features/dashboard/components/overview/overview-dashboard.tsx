@@ -48,10 +48,16 @@ import {
 } from '@/components/page-transition'
 import { RUServiceGuide } from '@/components/ru-service-guide'
 import { Button } from '@/components/ui/button'
+import {
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleTrigger,
+} from '@/components/ui/collapsible'
 import { IconBadge, type IconBadgeTone } from '@/components/ui/icon-badge'
 import { fetchTokenKey, getApiKeys } from '@/features/keys/api'
 import type { ApiKey } from '@/features/keys/types'
 import { useCopyToClipboard } from '@/hooks/use-copy-to-clipboard'
+import { useStatus } from '@/hooks/use-status'
 import { getUserModels } from '@/lib/api'
 import { handleServerError } from '@/lib/handle-server-error'
 import { MOTION_TRANSITION } from '@/lib/motion'
@@ -68,6 +74,7 @@ import { AnnouncementsPanel } from './announcements-panel'
 import { ApiInfoPanel } from './api-info-panel'
 import { FAQPanel } from './faq-panel'
 import { PerformanceHealthPanel } from './performance-health-panel'
+import { RUPersonalCenter } from './ru-personal-center'
 import { SummaryCards } from './summary-cards'
 import { UptimePanel } from './uptime-panel'
 
@@ -481,6 +488,8 @@ export function OverviewDashboard() {
   const remainQuota = Number(user?.quota ?? 0)
   const usedQuota = Number(user?.used_quota ?? 0)
   const isAdmin = Boolean(user?.role && user.role >= ROLE.ADMIN)
+  const { status } = useStatus()
+  const isRUCustomer = status?.site_profile === 'ru' && !isAdmin
 
   const apiKeysQuery = useQuery({
     queryKey: ['dashboard', 'overview', 'api-keys'],
@@ -504,6 +513,14 @@ export function OverviewDashboard() {
     () => getPreferredKey(apiKeysQuery.data ?? []),
     [apiKeysQuery.data]
   )
+  const now = Math.floor(Date.now() / 1000)
+  const activeRUKey =
+    apiKeysQuery.data?.find(
+      (key) =>
+        key.status === 1 &&
+        (key.expired_time === -1 || key.expired_time > now) &&
+        (key.unlimited_quota || key.remain_quota > 0)
+    ) ?? null
 
   const startSteps = useMemo<StartStep[]>(
     () => [
@@ -632,7 +649,7 @@ export function OverviewDashboard() {
     <SectionPageLayout>
       <SectionPageLayout.Title>{t('Overview')}</SectionPageLayout.Title>
       <SectionPageLayout.Actions>
-        {setupStatusReady && setupComplete && (
+        {!isRUCustomer && setupStatusReady && setupComplete && (
           <Button
             ref={setupGuideToggleRef}
             variant='ghost'
@@ -649,8 +666,18 @@ export function OverviewDashboard() {
       <SectionPageLayout.Content>
         <RUServiceGuide context='overview' />
         <div className='flex flex-col gap-4'>
-          <div id={setupGuideId} hidden={!setupGuideExpanded}>
-            {setupGuideExpanded && (
+          {isRUCustomer && (
+            <RUPersonalCenter
+              activeKey={activeRUKey}
+              keysLoading={apiKeysQuery.isPending}
+              keysError={apiKeysQuery.isError}
+              balance={remainQuota}
+              requestCount={requestCount}
+              onRetryKeys={() => void apiKeysQuery.refetch()}
+            />
+          )}
+          <div id={setupGuideId} hidden={isRUCustomer || !setupGuideExpanded}>
+            {!isRUCustomer && setupGuideExpanded && (
               <CardStaggerContainer className='grid items-stretch gap-4 xl:grid-cols-[minmax(0,1fr)_22rem]'>
                 <CardStaggerItem className='bg-card h-full overflow-hidden rounded-2xl border shadow-xs'>
                   <div className='relative h-full overflow-hidden p-4 sm:p-5'>
@@ -733,7 +760,7 @@ export function OverviewDashboard() {
               </CardStaggerContainer>
             )}
           </div>
-          {!setupGuideExpanded && !setupComplete && (
+          {!isRUCustomer && !setupGuideExpanded && !setupComplete && (
             <CardStaggerContainer>
               <CardStaggerItem className='bg-card overflow-hidden rounded-2xl border shadow-xs'>
                 <div className='relative overflow-hidden px-4 py-3 sm:px-5'>
@@ -789,7 +816,21 @@ export function OverviewDashboard() {
             </CardStaggerContainer>
           )}
 
-          <SummaryCards />
+          {isRUCustomer ? (
+            <Collapsible>
+              <CollapsibleTrigger
+                render={<Button variant='ghost' className='w-fit gap-2' />}
+              >
+                {t('Usage at a glance')}
+                <ChevronDown data-icon='inline-end' />
+              </CollapsibleTrigger>
+              <CollapsibleContent className='mt-2'>
+                <SummaryCards />
+              </CollapsibleContent>
+            </Collapsible>
+          ) : (
+            <SummaryCards />
+          )}
 
           {showContentPanels && (
             <CardStaggerContainer

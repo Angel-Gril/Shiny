@@ -136,6 +136,7 @@ func SetApiRouter(router *gin.Engine) {
 				selfRoute.POST("/payments/:provider/amount", controller.RequestHostedAmount)
 				selfRoute.POST("/payments/:provider/pay", middleware.SessionCookieOriginGuard(), middleware.CriticalRateLimit(), controller.RequestHostedPay)
 				selfRoute.POST("/payments/:provider/check", middleware.SessionCookieOriginGuard(), middleware.UserCriticalRateLimit("payment-check"), controller.CheckUserHostedPayment)
+				selfRoute.GET("/payments/:provider/orders/:trade_no", middleware.DisableCache(), controller.GetUserHostedPaymentStatus)
 				selfRoute.POST("/aff_transfer", middleware.UserCriticalRateLimit("aff-transfer"), controller.TransferAffQuota)
 				selfRoute.PUT("/setting", controller.UpdateUserSetting)
 
