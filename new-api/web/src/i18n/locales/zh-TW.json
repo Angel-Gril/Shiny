@@ -7787,6 +7787,19 @@
     "Create another payment?": "Create another payment?",
     "The existing order may still be processed. Creating another order does not cancel it. Check its status before paying again.": "The existing order may still be processed. Creating another order does not cancel it. Check its status before paying again.",
     "Start a new top-up": "Start a new top-up",
-    "Your payment is verified and the wallet credit is available.": "Your payment is verified and the wallet credit is available."
+    "Your payment is verified and the wallet credit is available.": "Your payment is verified and the wallet credit is available.",
+    "Create your account with Telegram": "Create your account with Telegram",
+    "Your Telegram identity is verified. Confirm below to create a separate account. Email is optional and can be added later.": "Your Telegram identity is verified. Confirm below to create a separate account. Email is optional and can be added later.",
+    "Loading registration details...": "Loading registration details...",
+    "Already have an account? Sign in to it and link Telegram in account security to keep your existing balance and keys.": "Already have an account? Sign in to it and link Telegram in account security to keep your existing balance and keys.",
+    "Sign in to an existing account": "Sign in to an existing account",
+    "Start Telegram login again": "Start Telegram login again",
+    "Reload registration details": "Reload registration details",
+    "Telegram registration expired. Start Telegram login again.": "Telegram registration expired. Start Telegram login again.",
+    "Telegram registration is unavailable. Start Telegram login again.": "Telegram registration is unavailable. Start Telegram login again.",
+    "Allow new accounts with Telegram": "Allow new accounts with Telegram",
+    "RU visitors can create an account after Telegram authorization, agreement consent and human verification. Email can be added later. Existing accounts still sign in normally.": "RU visitors can create an account after Telegram authorization, agreement consent and human verification. Email can be added later. Existing accounts still sign in normally.",
+    "Review and accept the current agreements before creating your Telegram account": "Review and accept the current agreements before creating your Telegram account",
+    "Telegram registration completed after accepting agreements version {{version}}": "Telegram registration completed after accepting agreements version {{version}}"
   }
 }

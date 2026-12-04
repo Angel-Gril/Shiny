@@ -69,11 +69,21 @@ const defaults: ComponentProps<typeof OAuthSection>['defaultValues'] = {
 
 let testI18n: i18n
 
-function Fixture(props: { values?: Partial<typeof defaults> }) {
+function Fixture(props: {
+  values?: Partial<typeof defaults>
+  profile?: string
+}) {
   const [container, setContainer] = useState<HTMLDivElement | null>(null)
-  const [client] = useState(
-    () => new QueryClient({ defaultOptions: { mutations: { retry: false } } })
-  )
+  const [client] = useState(() => {
+    const queryClient = new QueryClient({
+      defaultOptions: {
+        mutations: { retry: false },
+        queries: { staleTime: Infinity, retry: false },
+      },
+    })
+    queryClient.setQueryData(['status'], { site_profile: props.profile ?? '' })
+    return queryClient
+  })
 
   return (
     <I18nextProvider i18n={testI18n}>
@@ -90,9 +100,9 @@ function Fixture(props: { values?: Partial<typeof defaults> }) {
   )
 }
 
-async function renderSettings(values?: Partial<typeof defaults>) {
+async function renderSettings(values?: Partial<typeof defaults>, profile = '') {
   const route = createRootRoute({
-    component: () => <Fixture values={values} />,
+    component: () => <Fixture values={values} profile={profile} />,
   })
   const router = createRouter({
     routeTree: route,
@@ -336,4 +346,38 @@ describe('OAuth settings saves', () => {
       })
     )
   })
+})
+
+it('RU can enable Telegram registration independently of the existing OAuth login switch', async () => {
+  const user = userEvent.setup()
+  await renderSettings(
+    { TelegramOAuthEnabled: true, 'telegram.client_id': 'existing-client' },
+    'ru'
+  )
+  await user.click(screen.getByRole('tab', { name: 'Telegram' }))
+  const switcher = screen.getByRole('switch', {
+    name: 'Allow new accounts with Telegram',
+  })
+  expect(switcher).not.toBeChecked()
+  await user.click(switcher)
+  await user.click(screen.getByRole('button', { name: 'Save Changes' }))
+  await waitFor(() =>
+    expect(api.put).toHaveBeenCalledWith('/api/option/', {
+      key: 'telegram.registration_enabled',
+      value: true,
+    })
+  )
+  expect(api.put).not.toHaveBeenCalledWith(
+    '/api/option/',
+    expect.objectContaining({ key: 'TelegramOAuthEnabled' })
+  )
+})
+
+it('the main site does not expose the RU-only Telegram registration switch', async () => {
+  const user = userEvent.setup()
+  await renderSettings()
+  await user.click(screen.getByRole('tab', { name: 'Telegram' }))
+  expect(
+    screen.queryByRole('switch', { name: 'Allow new accounts with Telegram' })
+  ).not.toBeInTheDocument()
 })

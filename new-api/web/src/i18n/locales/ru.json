@@ -7788,6 +7788,19 @@
     "The existing order may still be processed. Creating another order does not cancel it. Check its status before paying again.": "Текущий заказ ещё может быть обработан. Создание нового заказа не отменяет предыдущий. Проверьте его статус, прежде чем платить повторно.",
     "Start a new top-up": "Начать новое пополнение",
     "Order Number": "Номер заказа",
-    "Your payment is verified and the wallet credit is available.": "Платёж подтверждён. Средства доступны на балансе."
+    "Your payment is verified and the wallet credit is available.": "Платёж подтверждён. Средства доступны на балансе.",
+    "Create your account with Telegram": "Создайте аккаунт через Telegram",
+    "Your Telegram identity is verified. Confirm below to create a separate account. Email is optional and can be added later.": "Личность в Telegram подтверждена. Подтвердите создание отдельного аккаунта. Email необязателен — его можно добавить позже.",
+    "Loading registration details...": "Загружаем данные регистрации…",
+    "Already have an account? Sign in to it and link Telegram in account security to keep your existing balance and keys.": "Уже есть аккаунт? Войдите в него и привяжите Telegram в настройках безопасности, чтобы сохранить баланс и ключи.",
+    "Sign in to an existing account": "Войти в существующий аккаунт",
+    "Start Telegram login again": "Начать вход через Telegram заново",
+    "Reload registration details": "Обновить данные регистрации",
+    "Telegram registration expired. Start Telegram login again.": "Время регистрации истекло. Начните вход через Telegram заново.",
+    "Telegram registration is unavailable. Start Telegram login again.": "Регистрация через Telegram недоступна. Начните вход заново.",
+    "Allow new accounts with Telegram": "Разрешить регистрацию через Telegram",
+    "RU visitors can create an account after Telegram authorization, agreement consent and human verification. Email can be added later. Existing accounts still sign in normally.": "Посетители RU-сайта могут создать аккаунт после авторизации в Telegram, согласия с условиями и проверки на бота. Email можно добавить позже. Вход в существующие аккаунты не меняется.",
+    "Review and accept the current agreements before creating your Telegram account": "Прочитайте и примите актуальные условия перед созданием аккаунта через Telegram",
+    "Telegram registration completed after accepting agreements version {{version}}": "Регистрация через Telegram завершена после принятия условий версии {{version}}"
   }
 }
