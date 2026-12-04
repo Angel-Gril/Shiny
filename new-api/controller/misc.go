@@ -50,6 +50,10 @@ func GetStatus(c *gin.Context) {
 	if setting.IsRUSiteProfile() {
 		siteProfile = "ru"
 	}
+	logo := common.Logo
+	if siteProfile == "ru" && logo == "" {
+		logo = "/static/ru-brand/mark-v1.svg"
+	}
 
 	data := gin.H{
 		"site_profile":                siteProfile,
@@ -71,7 +75,7 @@ func GetStatus(c *gin.Context) {
 		"telegram_bot_name":           common.TelegramBotName,
 		"theme":                       "default",
 		"system_name":                 common.SystemName,
-		"logo":                        common.Logo,
+		"logo":                        logo,
 		"footer_html":                 common.Footer,
 		"wechat_qrcode":               common.WeChatAccountQRCodeImageURL,
 		"wechat_login":                common.WeChatAuthEnabled,

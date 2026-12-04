@@ -180,6 +180,7 @@ func (fixture *telegramOAuthFixture) authorization(t *testing.T, intent string, 
 	authorizationURL, err := url.Parse(data.URL)
 	require.NoError(t, err)
 	assert.Equal(t, "https://oauth.telegram.org/auth", authorizationURL.Scheme+"://"+authorizationURL.Host+authorizationURL.Path)
+	assert.Equal(t, "https://example.com", authorizationURL.Query().Get("origin"), "Telegram requires the public origin as a query parameter")
 	assert.Equal(t, "openid profile", authorizationURL.Query().Get("scope"))
 	assert.Equal(t, "S256", authorizationURL.Query().Get("code_challenge_method"))
 	assert.Equal(t, data.State, authorizationURL.Query().Get("state"))

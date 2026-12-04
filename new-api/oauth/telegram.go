@@ -67,8 +67,12 @@ func NewTelegramOAuthFlow() (*TelegramOAuthFlow, error) {
 }
 
 func (flow *TelegramOAuthFlow) AuthorizationURL(state string) string {
+	// Telegram's live authorization endpoint also requires origin explicitly.
+	// Derive it from our registered redirect, never from a browser-supplied header.
+	redirect, _ := url.Parse(flow.RedirectURI)
 	values := url.Values{
 		"client_id":             {flow.ClientID},
+		"origin":                {redirect.Scheme + "://" + redirect.Host},
 		"redirect_uri":          {flow.RedirectURI},
 		"response_type":         {"code"},
 		"scope":                 {"openid profile"},

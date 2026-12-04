@@ -80,3 +80,30 @@ func TestRUPublicLinksRejectInvalidOptionBeforePersistence(t *testing.T) {
 	require.NoError(t, common.Unmarshal(r.Body.Bytes(), &response))
 	assert.False(t, response.Success)
 }
+
+func TestRUStatusUsesLocalBrandWhenLogoIsEmptyAndPreservesCustomLogo(t *testing.T) {
+	previous := common.Logo
+	t.Cleanup(func() { common.Logo = previous })
+	for _, tc := range []struct{ profile, logo, expected string }{
+		{"ru", "", "/static/ru-brand/mark-v1.svg"},
+		{"ru", "https://ru.example.com/custom.svg", "https://ru.example.com/custom.svg"},
+		{"", "", ""},
+	} {
+		t.Run(tc.profile+tc.logo, func(t *testing.T) {
+			t.Setenv("SHINY_SITE_PROFILE", tc.profile)
+			common.Logo = tc.logo
+			response := httptest.NewRecorder()
+			c, _ := gin.CreateTestContext(response)
+			c.Request = httptest.NewRequest(http.MethodGet, "/api/status", nil)
+			GetStatus(c)
+			var payload struct {
+				Data struct {
+					Logo string `json:"logo"`
+				} `json:"data"`
+			}
+			require.NoError(t, common.Unmarshal(response.Body.Bytes(), &payload))
+			assert.Equal(t, tc.expected, payload.Data.Logo)
+			assert.Equal(t, tc.logo, common.Logo, "the status fallback must not rewrite operator settings")
+		})
+	}
+}
