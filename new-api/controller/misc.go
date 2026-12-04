@@ -137,6 +137,9 @@ func GetStatus(c *gin.Context) {
 	}
 
 	// 根据启用状态注入可选内容
+	if setting.IsRUSiteProfile() {
+		data["public_links"] = *system_setting.GetRUPublicLinks()
+	}
 	if cs.ApiInfoEnabled {
 		data["api_info"] = console_setting.GetApiInfo()
 	}

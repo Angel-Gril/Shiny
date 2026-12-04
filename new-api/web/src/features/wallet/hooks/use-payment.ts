@@ -91,7 +91,15 @@ export async function requestPaymentAmount(
   return Number.parseFloat(response.data)
 }
 
-export function usePayment() {
+export interface HostedCheckoutCreated {
+  provider: string
+  orderId: string
+}
+
+export function usePayment(options?: {
+  onHostedCheckout?: (checkout: HostedCheckoutCreated) => void
+}) {
+  const onHostedCheckout = options?.onHostedCheckout
   const [amount, setAmount] = useState<number>(0)
   const [calculating, setCalculating] = useState(false)
   const [processing, setProcessing] = useState(false)
@@ -126,6 +134,7 @@ export function usePayment() {
   // Process payment
   const processPayment = useCallback(
     async (topupAmount: number, paymentType: string) => {
+      let checkoutWindow: Window | null = null
       try {
         setProcessing(true)
 
@@ -133,15 +142,40 @@ export function usePayment() {
         const amount = Math.floor(topupAmount)
 
         if (isHostedPayment(paymentType)) {
+          if (onHostedCheckout && window.innerWidth >= 768) {
+            checkoutWindow = window.open('', '_blank')
+            if (checkoutWindow) checkoutWindow.opener = null
+          }
           const response = await requestHostedPayment(amount, paymentType)
           if (!isApiSuccess(response)) {
+            checkoutWindow?.close()
             handleServerError(response, i18next.t('Payment request failed'))
             return false
           }
           const checkoutURL = hostedCheckoutURL(response.data?.checkout_url)
           if (!checkoutURL) {
+            checkoutWindow?.close()
             toast.error(i18next.t('Payment request failed'))
             return false
+          }
+          if (onHostedCheckout) {
+            const orderId = response.data?.order_id
+            if (
+              typeof orderId !== 'string' ||
+              !orderId ||
+              orderId.length > 64
+            ) {
+              checkoutWindow?.close()
+              toast.error(i18next.t('Payment request failed'))
+              return false
+            }
+            onHostedCheckout({ provider: paymentType, orderId })
+            if (checkoutWindow && !checkoutWindow.closed) {
+              checkoutWindow.location.replace(checkoutURL)
+            } else {
+              window.location.assign(checkoutURL)
+            }
+            return true
           }
           window.location.assign(checkoutURL)
           return true
@@ -181,13 +215,14 @@ export function usePayment() {
 
         return false
       } catch (error) {
+        checkoutWindow?.close()
         handleServerError(error, i18next.t('Payment request failed'))
         return false
       } finally {
         setProcessing(false)
       }
     },
-    []
+    [onHostedCheckout]
   )
 
   return {

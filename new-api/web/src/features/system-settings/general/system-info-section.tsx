@@ -32,6 +32,7 @@ import {
 } from '@/components/ui/form'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
+import { useStatus } from '@/hooks/use-status'
 
 import { FormDirtyIndicator } from '../components/form-dirty-indicator'
 import { FormNavigationGuard } from '../components/form-navigation-guard'
@@ -46,7 +47,15 @@ import { useSettingsForm } from '../hooks/use-settings-form'
 import { useUpdateOption } from '../hooks/use-update-option'
 import { isValidTaskPublicAddress } from './task-public-address'
 
+const publicLinksSchema = z.object({
+  telegram_channel_url: z.string(),
+  telegram_group_url: z.string(),
+  support_url: z.string(),
+  support_email: z.string(),
+})
+
 const _systemInfoSchema = z.object({
+  ru_public_links: publicLinksSchema.optional(),
   SystemName: z.string().min(1),
   ServerAddress: z.string().optional(),
   TaskPublicAddress: z.string().refine(isValidTaskPublicAddress),
@@ -77,8 +86,15 @@ function normalizeValue(value: unknown): string {
 export function SystemInfoSection({ defaultValues }: SystemInfoSectionProps) {
   const { t } = useTranslation()
   const updateOption = useUpdateOption()
+  const { status } = useStatus()
 
   const normalizedDefaults: SystemInfoFormValues = {
+    ru_public_links: defaultValues.ru_public_links ?? {
+      telegram_channel_url: 'https://t.me/shinyapi',
+      telegram_group_url: '',
+      support_url: '',
+      support_email: 'Ru_ShinyAPI@gmail.com',
+    },
     SystemName: normalizeValue(defaultValues.SystemName),
     ServerAddress: normalizeValue(defaultValues.ServerAddress),
     TaskPublicAddress: normalizeValue(defaultValues.TaskPublicAddress),
@@ -95,7 +111,49 @@ export function SystemInfoSection({ defaultValues }: SystemInfoSectionProps) {
     },
   }
 
+  const validPublicURL = (value: string, telegram: boolean) => {
+    if (!value) return true
+    try {
+      const url = new URL(value)
+      return (
+        value === value.trim() &&
+        value.length <= 2048 &&
+        url.protocol === 'https:' &&
+        !url.username &&
+        !url.password &&
+        (!telegram || (url.host === 't.me' && url.pathname !== '/'))
+      )
+    } catch {
+      return false
+    }
+  }
   const systemInfoSchemaWithI18n = z.object({
+    ru_public_links: z
+      .object({
+        telegram_channel_url: z
+          .string()
+          .refine(
+            (value) => validPublicURL(value, true),
+            t('Enter a Telegram link starting with https://t.me/')
+          ),
+        telegram_group_url: z
+          .string()
+          .refine(
+            (value) => validPublicURL(value, true),
+            t('Enter a Telegram link starting with https://t.me/')
+          ),
+        support_url: z
+          .string()
+          .refine(
+            (value) => validPublicURL(value, false),
+            t('Enter an absolute HTTPS URL without credentials')
+          ),
+        support_email: z
+          .string()
+          .email(t('Enter a valid email address'))
+          .or(z.literal('')),
+      })
+      .optional(),
     SystemName: z.string().min(1, {
       error: () => t('System name is required'),
     }),
@@ -129,6 +187,12 @@ export function SystemInfoSection({ defaultValues }: SystemInfoSectionProps) {
       defaultValues: normalizedDefaults,
       onSubmit: async (_data, changedFields) => {
         for (const [key, value] of Object.entries(changedFields)) {
+          if (
+            key.startsWith('ru_public_links.') &&
+            status?.site_profile !== 'ru'
+          ) {
+            continue
+          }
           let v = normalizeValue(value)
           if (key === 'ServerAddress' || key === 'TaskPublicAddress') {
             v = v.replace(/\/+$/, '')
@@ -155,6 +219,57 @@ export function SystemInfoSection({ defaultValues }: SystemInfoSectionProps) {
               isResetDisabled={!isDirty}
             />
             <FormDirtyIndicator isDirty={isDirty} />
+            {status?.site_profile === 'ru' && (
+              <SettingsFormGrid>
+                <SettingsFormGridItem span='full'>
+                  <h4 className='font-medium'>{t('Community and support')}</h4>
+                  <p className='text-muted-foreground mt-1 text-sm'>
+                    {t(
+                      'These public links appear on the homepage, sign-in page and console. Leave a field empty to hide it.'
+                    )}
+                  </p>
+                </SettingsFormGridItem>
+                {(
+                  [
+                    [
+                      'telegram_channel_url',
+                      'Telegram channel',
+                      'https://t.me/shinyapi',
+                    ],
+                    [
+                      'telegram_group_url',
+                      'Community chat',
+                      'https://t.me/your_group',
+                    ],
+                    [
+                      'support_url',
+                      'Contact support',
+                      'https://t.me/your_support',
+                    ],
+                    ['support_email', 'Email support', 'support@example.com'],
+                  ] as const
+                ).map(([key, label, placeholder]) => (
+                  <FormField
+                    key={key}
+                    control={form.control}
+                    name={`ru_public_links.${key}`}
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>{t(label)}</FormLabel>
+                        <FormControl>
+                          <Input
+                            {...field}
+                            value={field.value ?? ''}
+                            placeholder={placeholder}
+                          />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                ))}
+              </SettingsFormGrid>
+            )}
             <SettingsFormGrid>
               <FormField
                 control={form.control}

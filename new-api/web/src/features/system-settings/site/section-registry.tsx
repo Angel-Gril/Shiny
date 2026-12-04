@@ -36,6 +36,17 @@ const SITE_SECTIONS = [
     build: (settings: SiteSettings) => (
       <SystemInfoSection
         defaultValues={{
+          ru_public_links: {
+            telegram_channel_url:
+              settings['ru_public_links.telegram_channel_url'] ??
+              'https://t.me/shinyapi',
+            telegram_group_url:
+              settings['ru_public_links.telegram_group_url'] ?? '',
+            support_url: settings['ru_public_links.support_url'] ?? '',
+            support_email:
+              settings['ru_public_links.support_email'] ??
+              'Ru_ShinyAPI@gmail.com',
+          },
           SystemName: settings.SystemName,
           Logo: settings.Logo,
           Footer: settings.Footer,

@@ -21,6 +21,7 @@ import { useTranslation } from 'react-i18next'
 
 import { SectionPageLayout } from '@/components/layout'
 import { RUServiceGuide } from '@/components/ru-service-guide'
+import { Button } from '@/components/ui/button'
 import { useStatus } from '@/hooks/use-status'
 import { useSystemConfig } from '@/hooks/use-system-config'
 import { getSelf } from '@/lib/api'
@@ -28,6 +29,7 @@ import { getSelf } from '@/lib/api'
 import { AffiliateRewardsCard } from './components/affiliate-rewards-card'
 import { BillingHistoryDialog } from './components/dialogs/billing-history-dialog'
 import { CreemConfirmDialog } from './components/dialogs/creem-confirm-dialog'
+import { HostedPaymentStatusDialog } from './components/dialogs/hosted-payment-status-dialog'
 import { PaymentConfirmDialog } from './components/dialogs/payment-confirm-dialog'
 import { TransferDialog } from './components/dialogs/transfer-dialog'
 import { RechargeFormCard } from './components/recharge-form-card'
@@ -43,6 +45,7 @@ import {
   useWaffoPayment,
   useWaffoPancakePayment,
 } from './hooks'
+import { useRUPayment } from './hooks/use-ru-payment'
 import {
   getDefaultPaymentType,
   getMinTopupAmount,
@@ -93,13 +96,6 @@ export function Wallet(props: WalletProps) {
       : currency?.usdExchangeRate || 1
   }, [currency?.quotaDisplayType, currency?.usdExchangeRate])
   const {
-    amount: paymentAmount,
-    calculating,
-    processing,
-    calculatePaymentAmount,
-    processPayment,
-  } = usePayment()
-  const {
     affiliateLink,
     loading: affiliateLoading,
     transferQuota,
@@ -126,6 +122,21 @@ export function Wallet(props: WalletProps) {
       setUserLoading(false)
     }
   }, [])
+
+  const ruPayment = useRUPayment({
+    enabled: status?.site_profile === 'ru',
+    onCredited: fetchUser,
+  })
+  const {
+    amount: paymentAmount,
+    calculating,
+    processing,
+    calculatePaymentAmount,
+    processPayment,
+  } = usePayment({
+    onHostedCheckout:
+      status?.site_profile === 'ru' ? ruPayment.checkoutCreated : undefined,
+  })
 
   useEffect(() => {
     fetchUser()
@@ -173,6 +184,10 @@ export function Wallet(props: WalletProps) {
 
   // Handle payment method selection
   const handlePaymentMethodSelect = async (method: PaymentMethod) => {
+    if (ruPayment.current && isHostedPayment(method.type)) {
+      ruPayment.resume()
+      return
+    }
     setSelectedPaymentMethod(method)
     setSelectedWaffoMethodIndex(null)
     setPaymentLoading(method.type)
@@ -195,6 +210,11 @@ export function Wallet(props: WalletProps) {
   // Handle payment confirmation
   const handlePaymentConfirm = async () => {
     if (!selectedPaymentMethod) return
+    if (ruPayment.current && isHostedPayment(selectedPaymentMethod.type)) {
+      setConfirmDialogOpen(false)
+      ruPayment.resume()
+      return
+    }
 
     const success = await dispatchSelectedPayment(
       selectedPaymentMethod,
@@ -298,6 +318,23 @@ export function Wallet(props: WalletProps) {
           <RUServiceGuide context='wallet' />
           <div className='mx-auto flex w-full max-w-7xl flex-col gap-4 sm:gap-5'>
             <WalletStatsCard user={user} loading={userLoading} />
+            {ruPayment.current && (
+              <div className='flex flex-wrap items-center justify-between gap-3 rounded-lg border p-4'>
+                <div className='min-w-0'>
+                  <p className='text-sm font-medium'>
+                    {t('Your recent payment')}
+                  </p>
+                  <p className='text-muted-foreground text-sm'>
+                    {t(
+                      'Resume or check your existing order before paying again.'
+                    )}
+                  </p>
+                </div>
+                <Button variant='outline' onClick={() => ruPayment.resume()}>
+                  {t('View payment status')}
+                </Button>
+              </div>
+            )}
 
             <div
               className={
@@ -392,7 +429,17 @@ export function Wallet(props: WalletProps) {
         open={billingDialogOpen}
         onOpenChange={setBillingDialogOpen}
         onDataRefresh={fetchUser}
+        onResumePayment={
+          status?.site_profile === 'ru'
+            ? (record) => {
+                setBillingDialogOpen(false)
+                ruPayment.resume(record)
+              }
+            : undefined
+        }
       />
+
+      <HostedPaymentStatusDialog payment={ruPayment} />
 
       <CreemConfirmDialog
         open={creemDialogOpen}

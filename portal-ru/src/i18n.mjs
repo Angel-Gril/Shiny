@@ -101,15 +101,17 @@ export const translations = {
     terms: "Условия использования",
     privacy: "Конфиденциальность",
     docsTitle: "Первый запрос к Shiny.",
-    docsIntro: "Три шага от аккаунта к рабочей интеграции.",
+    docsIntro: "Четыре шага от аккаунта к рабочей интеграции.",
     step1: "Создайте аккаунт",
     step1Text:
-      "Зарегистрируйтесь по email, пополните баланс и откройте личный кабинет Shiny RU.",
+      "Зарегистрируйтесь по email и откройте личный кабинет Shiny RU.",
     step2: "Выпустите API-ключ",
     step2Text:
       "В разделе ключей создайте ключ и установите нужный лимит. Храните ключ в переменной окружения на сервере, не публикуйте его в коде сайта.",
-    step3: "Выберите модель и отправьте запрос",
-    step3Text:
+    step3: "Пополните баланс",
+    step3Text: "Выберите сумму в USD и оплатите счёт в доступной валюте. Комиссия выбранного способа оплаты показывается на кассе.",
+    step4: "Выберите модель и отправьте запрос",
+    step4Text:
       "Скопируйте идентификатор из каталога. Примеры ниже используют OpenAI-совместимый интерфейс; другие протоколы требуют соответствующего клиента.",
     docsPrice:
       "Перед запуском проверьте тариф модели, доступный баланс и поддерживаемый протокол.",
@@ -249,15 +251,17 @@ export const translations = {
     terms: "Terms of service",
     privacy: "Privacy",
     docsTitle: "Your first Shiny request.",
-    docsIntro: "Three steps from an account to a working integration.",
+    docsIntro: "Four steps from an account to a working integration.",
     step1: "Create an account",
     step1Text:
-      "Register with your email, add funds and open your Shiny RU dashboard.",
+      "Register with your email and open your Shiny RU dashboard.",
     step2: "Create an API key",
     step2Text:
       "Create a key in the keys section and set a spending limit. Store it in a server environment variable; never publish it in website code.",
-    step3: "Choose a model and make a request",
-    step3Text:
+    step3: "Add funds",
+    step3Text: "Choose your USD credit amount and pay in an available currency. Your selected payment method’s fee is shown at checkout.",
+    step4: "Choose a model and make a request",
+    step4Text:
       "Copy a model ID from the catalog. These examples use the OpenAI-compatible API; other protocols require the appropriate client.",
     docsPrice:
       "Before sending requests, check model pricing, your balance and the supported protocol.",

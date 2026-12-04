@@ -503,6 +503,66 @@ func TestHostedCustomerCheckEnforcesOwnershipAndRecoversAnExactSavedQuoteOnce(t 
 	assert.EqualValues(t, 1, logs)
 }
 
+func TestRUHostedPaymentStatusReturnsOnlyOwnedSafeSavedCheckoutWithoutReconciling(t *testing.T) {
+	cfg := hostedControllerFixture(t)
+	t.Setenv("SHINY_SITE_PROFILE", "ru")
+	user := model.User{Username: "status-owner", Quota: 50, Status: common.UserStatusEnabled}
+	require.NoError(t, model.DB.Create(&user).Error)
+	order := model.HostedPayment{TradeNo: "HP-status-owner", Provider: "lianlian", Identity: cfg.Identity("lianlian"),
+		Amount: "950.00", Currency: "RUB", RemoteID: "private-remote", State: "pending", CheckoutURL: "https://checkout.example.com/invoice/fixture"}
+	require.NoError(t, model.CreateHostedPayment(&model.TopUp{UserId: user.Id, TradeNo: order.TradeNo, CreditedQuota: 500000,
+		PaymentProvider: "lianlian", PaymentMethod: "lianlian", Status: common.TopUpStatusPending}, &order))
+	previousTransport := http.DefaultTransport
+	t.Cleanup(func() { http.DefaultTransport = previousTransport })
+	http.DefaultTransport = hostedControllerTransport(func(request *http.Request) (*http.Response, error) {
+		t.Fatal("status polling must not contact a payment provider")
+		return nil, nil
+	})
+	status := func(userID int, provider string) *httptest.ResponseRecorder {
+		recorder := httptest.NewRecorder()
+		ctx, _ := gin.CreateTestContext(recorder)
+		ctx.Set("id", userID)
+		ctx.Params = gin.Params{{Key: "provider", Value: provider}, {Key: "trade_no", Value: order.TradeNo}}
+		ctx.Request = httptest.NewRequest(http.MethodGet, "/orders/"+order.TradeNo, nil)
+		GetUserHostedPaymentStatus(ctx)
+		ctx.Writer.WriteHeaderNow()
+		return recorder
+	}
+	for _, request := range []struct {
+		userID   int
+		provider string
+	}{{user.Id + 1, "lianlian"}, {user.Id, "cashera"}, {0, "lianlian"}} {
+		response := status(request.userID, request.provider)
+		assert.Contains(t, response.Body.String(), "Order not found")
+		assert.NotContains(t, response.Body.String(), order.CheckoutURL)
+	}
+	response := status(user.Id, "lianlian")
+	assert.Equal(t, "no-store", response.Header().Get("Cache-Control"))
+	assert.Contains(t, response.Body.String(), `"checkout_url":"https://checkout.example.com/invoice/fixture"`)
+	assert.Contains(t, response.Body.String(), `"credited_quota":500000`)
+	assert.NotContains(t, response.Body.String(), "private-remote")
+	assert.NotContains(t, response.Body.String(), cfg.APIKey)
+	for _, checkoutURL := range []string{"javascript:alert(1)", "https://attacker.example/invoice", "https://checkout.example.com/invoice#token=secret"} {
+		require.NoError(t, model.DB.Model(&order).Update("checkout_url", checkoutURL).Error)
+		assert.Contains(t, status(user.Id, "lianlian").Body.String(), `"checkout_url":""`)
+	}
+	require.NoError(t, model.DB.Model(&order).Update("checkout_url", order.CheckoutURL).Error)
+	for _, terminal := range []string{common.TopUpStatusSuccess, common.TopUpStatusFailed, common.TopUpStatusExpired} {
+		require.NoError(t, model.DB.Model(&model.TopUp{}).Where("trade_no = ?", order.TradeNo).Update("status", terminal).Error)
+		response := status(user.Id, "lianlian")
+		assert.Contains(t, response.Body.String(), `"status":"`+terminal+`"`)
+		assert.Contains(t, response.Body.String(), `"checkout_url":""`)
+	}
+	stored, err := model.GetHostedPayment(order.TradeNo)
+	require.NoError(t, err)
+	assert.Zero(t, stored.LastCheckedAt)
+	var storedUser model.User
+	require.NoError(t, model.DB.First(&storedUser, user.Id).Error)
+	assert.Equal(t, 50, storedUser.Quota)
+	t.Setenv("SHINY_SITE_PROFILE", "")
+	assert.Equal(t, http.StatusNotFound, status(user.Id, "lianlian").Code)
+}
+
 func TestHostedOperationsValidateGenericUpdatesAndRecordMissingReferencesWithoutQuerying(t *testing.T) {
 	cfg := hostedControllerFixture(t)
 	for key, value := range map[string]string{

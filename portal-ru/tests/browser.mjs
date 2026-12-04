@@ -138,6 +138,37 @@ try {
   } finally {
     await storageBlocked.close();
   }
+  // Backend community settings update every shared slot and survive language changes.
+  let publicSettings = { public_links: {
+    telegram_channel_url: "https://t.me/ru_news",
+    telegram_group_url: "https://t.me/ru_community",
+    support_url: "https://t.me/ru_support_bot",
+    support_email: "support@example.com",
+  } };
+  await page.route("**/api/status", route => route.fulfill({
+    contentType: "application/json",
+    body: JSON.stringify({ success: true, data: publicSettings }),
+  }));
+  await page.goto(origin + "/?lang=ru");
+  await page.locator('.footer-links a[href="https://t.me/ru_community"]').waitFor();
+  assert.equal(await page.locator('.footer-links a[href="https://t.me/ru_community"]').innerText(), "Сообщество");
+  assert.equal(await page.locator('a[href="https://t.me/shinyapi"]').count(), 0);
+  await page.getByRole("button", { name: "English", exact: true }).click();
+  assert.equal(await page.locator('.footer-links a[href="https://t.me/ru_community"]').innerText(), "Community");
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.getByRole("button", { name: "Open menu", exact: true }).click();
+  assert.ok(await page.locator('#mobile-nav a[href="https://t.me/ru_community"]').isVisible());
+  await page.keyboard.press("Escape");
+  publicSettings = { public_links: {} };
+  await page.reload();
+  await page.waitForFunction(() => [...document.querySelectorAll('[data-public-links]')].every(el => !el.children.length));
+  assert.equal(await page.locator('a[href^="mailto:"]').count(), 0);
+  // Absent backend capability uses static links; failed requests keep the same fallback.
+  publicSettings = {};
+  await page.reload();
+  await page.locator('.footer-links a[href="https://t.me/shinyapi"]').waitFor();
+  await page.unroute("**/api/status");
+  await page.setViewportSize({ width: 1440, height: 1000 });
   await page.goto(origin + "/?lang=ru");
   await page.locator(".model-card").first().waitFor();
   assert.ok(await page.locator("#preview-note").isVisible());
@@ -178,6 +209,8 @@ try {
     "en",
   );
   await page.locator(".desktop-nav").getByRole("link", { name: "Documentation", exact: true }).click();
+  // Static HTML starts in RU; wait for the stored EN preference before interacting.
+  await page.waitForFunction(() => document.documentElement.lang === "en");
   await page.getByRole("button", { name: "Node.js", exact: true }).click();
   await page.locator("[data-copy-code]").click();
   assert.match(await page.evaluate(() => navigator.clipboard.readText()), /baseURL: "https:\/\/ru\.shinyapi\.com\/v1"/);

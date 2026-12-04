@@ -35,6 +35,11 @@ const server = createServer(async (req, res) => {
     res.writeHead(405).end();
     return;
   }
+  if (url.pathname === "/api/status") {
+    res.setHeader("Content-Type", "application/json");
+    res.end(JSON.stringify({ success: true, data: {} }));
+    return;
+  }
   if (url.pathname === "/api/pricing") {
     res.setHeader("Content-Type", "application/json");
     res.end(JSON.stringify(fixture));

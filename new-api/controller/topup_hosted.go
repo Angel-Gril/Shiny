@@ -282,6 +282,41 @@ func RequestHostedPay(c *gin.Context) {
 		"payment_amount": order.Amount, "currency": order.Currency}})
 }
 
+// GetUserHostedPaymentStatus reads the local order only. Polling this endpoint
+// never queries a provider or credits a wallet; callbacks and verified checks do.
+func GetUserHostedPaymentStatus(c *gin.Context) {
+	c.Header("Cache-Control", "no-store")
+	if !setting.IsRUSiteProfile() {
+		c.Status(http.StatusNotFound)
+		return
+	}
+	tradeNo, provider := c.Param("trade_no"), c.Param("provider")
+	if len(tradeNo) < 1 || len(tradeNo) > 64 || c.GetInt("id") <= 0 {
+		common.ApiErrorT(c, "Order not found")
+		return
+	}
+	topup := model.GetTopUpByTradeNo(tradeNo)
+	if topup == nil || topup.UserId != c.GetInt("id") || topup.PaymentProvider != provider {
+		common.ApiErrorT(c, "Order not found")
+		return
+	}
+	order, err := model.GetHostedPayment(tradeNo)
+	if err != nil || order.Provider != provider {
+		common.ApiErrorT(c, "Order not found")
+		return
+	}
+	checkoutURL := ""
+	settings, settingsErr := setting.GetHostedPaymentSettings()
+	cfg, configured := settings[provider]
+	if settingsErr == nil && configured && cfg.Enabled && cfg.Environment == setting.HostedPaymentsEnvironment() &&
+		order.Identity == cfg.Identity(provider) && topup.Status == common.TopUpStatusPending && order.State == "pending" && len(cfg.CheckoutHosts) > 0 {
+		checkoutURL, _ = setting.HostedCheckoutURL(order.CheckoutURL, cfg.CheckoutHosts)
+	}
+	common.ApiSuccess(c, gin.H{"trade_no": tradeNo, "provider": provider, "status": topup.Status, "payment_state": order.State,
+		"payment_amount": order.Amount, "currency": order.Currency, "credited_quota": topup.CreditedQuota,
+		"payment_check_status": order.CheckStatus, "last_checked_at": order.LastCheckedAt, "checkout_url": checkoutURL})
+}
+
 func verifyHostedOrderPayment(c *gin.Context, cfg setting.HostedPaymentConfig, order *model.HostedPayment, remoteID, paymentID string) (bool, error) {
 	return verifyHostedPayment(c.Request.Context(), c.ClientIP(), cfg, order, remoteID, paymentID)
 }
