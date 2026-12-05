@@ -223,3 +223,12 @@ RU 可在“系统设置 → 登录认证 → OAuth 集成 → Telegram”启用
 发布时使用匹配源码的 Go 与控制台完整构建，只切换 RU 服务；现有 RU 首页和主站版本不需要随之发布。保持 `/api/oauth/state` 和注册 POST 的同源校验，注册完成 POST 使用 Turnstile `signup` action。无需创建新的 Telegram 回调地址，仍为 `https://ru.shinyapi.com/oauth/telegram`。配置开关可立即暂停新 TG 注册，已有账户仍可正常 TG 登录。
 
 鉴权验证依据 OWASP Authentication、Session Management、OAuth2 和 CSRF Cheat Sheets，以及 Telegram 官方 OIDC 文档。验证覆盖真实签名/PKCE 测试授权码、浏览器绑定、协议/配置变更、重放、并发与 SQLite/MySQL/PostgreSQL 原子开户；线上验收需要站长通过真实 Telegram 完成一次首次注册和再次登录，不应由代理创建真实 TG 账号。
+
+
+### Telegram 桌面授权小窗口
+
+RU 的 Telegram 登录在桌面端优先打开居中的 520×680 授权窗口，原登录页面保留。官方授权回到同源 callback 后只向对应原页面传回授权码；原页面完成一次性兑换并处理现有账号登录、二次验证或首次注册协议确认，小窗口随即关闭。访问手机、移动/Telegram 内置浏览器时保留整页跳转；弹窗被浏览器阻止或无法保存窗口流程标记时自动使用原整页方式。
+
+窗口通信核对同源、原窗口对象、provider、intent 和 state；不会在窗口消息或浏览器持久存储里传递访问/刷新 Token。取消、超时、原页面卸载及其他登录会话变化均清理或拒绝延迟结果。现有账号绑定/安全验证仍复用原输送协议。只对 RU Telegram 登录启用桌面小窗口，主站及其他 OAuth 登录保持原方式。
+
+验收时既要验证官方 Telegram 授权页确实在小窗口打开，也要由站长实际完成授权后确认返回原页面。自动化可使用隔离的授权页面替身验证原窗口回调、首次注册/已有账号/二次验证和取消回退；无需输入真实手机号或产生真实用户。不要只把 `_self` 替换为 `_blank` 而跳过回调处理。若第三方/浏览器策略断开 opener，可在实际 Telegram 流程回退整页登录并排查，不能放松消息来源或 state 校验。

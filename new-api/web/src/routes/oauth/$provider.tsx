@@ -65,7 +65,7 @@ type OAuthRequestConfig = AxiosRequestConfig & {
 }
 
 interface OAuthPopupResult {
-  intent: 'bind' | 'verify'
+  intent: 'login' | 'bind' | 'verify'
   type: typeof OAUTH_POPUP_RESULT_MESSAGE
   provider: string
   state: string
@@ -101,7 +101,7 @@ export function OAuthCallback() {
   const isTelegramBindCallback =
     provider === 'telegram' &&
     (search.telegram_bind === 'success' || search.telegram_bind === 'error')
-  let mode: 'login' | 'bind' | 'verify' = 'login'
+  let mode: 'login' | 'login-popup' | 'bind' | 'verify' = 'login'
   if (isTelegramBindCallback) {
     mode = 'bind'
   } else if (typeof window !== 'undefined') {
@@ -141,7 +141,8 @@ export function OAuthCallback() {
       return
     }
 
-    if (mode === 'bind' || mode === 'verify') {
+    if (mode === 'bind' || mode === 'verify' || mode === 'login-popup') {
+      const intent = mode === 'login-popup' ? 'login' : mode
       const opener = window.opener
       if (!opener || opener.closed) {
         toast.error(i18next.t('OAuth window is no longer available.'))
@@ -161,7 +162,7 @@ export function OAuthCallback() {
         if (
           !result ||
           result.type !== OAUTH_POPUP_RESULT_MESSAGE ||
-          result.intent !== mode ||
+          result.intent !== intent ||
           result.provider !== provider ||
           result.state !== state
         ) {
@@ -187,7 +188,7 @@ export function OAuthCallback() {
       opener.postMessage(
         {
           type: OAUTH_POPUP_CALLBACK_MESSAGE,
-          intent: mode,
+          intent,
           provider,
           code,
           state,
@@ -327,7 +328,12 @@ export function OAuthCallback() {
       />
     )
   }
-  return <OAuthCallbackScreen provider={provider} mode={mode} />
+  return (
+    <OAuthCallbackScreen
+      provider={provider}
+      mode={mode === 'login-popup' ? 'login' : mode}
+    />
+  )
 }
 
 export const Route = createFileRoute('/oauth/$provider')({

@@ -30,6 +30,12 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { api } from '@/lib/api'
 import { OAuthCallback } from '@/routes/oauth/$provider'
 
+import {
+  OAUTH_POPUP_CALLBACK_MESSAGE,
+  OAUTH_POPUP_RESULT_MESSAGE,
+} from '../../constants'
+import { markOAuthPopup } from '../../lib/oauth-callback-mode'
+
 const pending = {
   registration_id: 'fixture-ceremony',
   action: 'telegram_registration',
@@ -141,4 +147,47 @@ it('an unsuccessful ordinary provider login preserves the existing sign-in failu
   expect(
     get.mock.calls.some(([url]) => String(url).includes('/registration'))
   ).toBe(false)
+})
+
+it('a marked desktop login callback hands its code to the matching parent without exchanging it in the popup', async () => {
+  const parent = { closed: false, postMessage: vi.fn() }
+  const original = window.opener
+  Object.defineProperty(window, 'opener', { configurable: true, value: parent })
+  const close = vi.spyOn(window, 'close').mockImplementation(() => {})
+  const get = vi.spyOn(api, 'get')
+  try {
+    markOAuthPopup(sessionStorage, 'telegram', 'popup-state', 'login')
+    await callback('/oauth/telegram?code=popup-code&state=popup-state')
+    expect(parent.postMessage).toHaveBeenCalledWith(
+      expect.objectContaining({
+        type: OAUTH_POPUP_CALLBACK_MESSAGE,
+        intent: 'login',
+        provider: 'telegram',
+        state: 'popup-state',
+        code: 'popup-code',
+      }),
+      window.location.origin
+    )
+    expect(get.mock.calls.some(([url]) => url === '/api/oauth/telegram')).toBe(
+      false
+    )
+    const result = new MessageEvent('message', {
+      origin: window.location.origin,
+      data: {
+        type: OAUTH_POPUP_RESULT_MESSAGE,
+        intent: 'login',
+        provider: 'telegram',
+        state: 'popup-state',
+        success: true,
+      },
+    })
+    Object.defineProperty(result, 'source', { value: parent })
+    act(() => window.dispatchEvent(result))
+    expect(close).toHaveBeenCalled()
+  } finally {
+    Object.defineProperty(window, 'opener', {
+      configurable: true,
+      value: original,
+    })
+  }
 })

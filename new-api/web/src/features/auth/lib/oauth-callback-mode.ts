@@ -63,7 +63,7 @@ export interface OAuthCallbackModeContext {
   storage: OAuthModeStorage | null | undefined
 }
 
-export type OAuthCallbackMode = 'login' | 'bind' | 'verify'
+export type OAuthCallbackMode = 'login' | 'login-popup' | 'bind' | 'verify'
 
 /**
  * Access `sessionStorage` without letting browser privacy settings crash the
@@ -87,7 +87,7 @@ export function markOAuthPopup(
   storage: OAuthModeStorage | null | undefined,
   provider: string,
   state: string,
-  intent: 'bind' | 'verify'
+  intent: 'login' | 'bind' | 'verify'
 ): boolean {
   if (!storage || !provider || !state) return false
 
@@ -129,6 +129,7 @@ export function resolveOAuthCallbackMode(
       return 'login'
     }
     if (marker.state !== state) return 'login'
+    if (marker.intent === 'login') return 'login-popup'
     if (marker.intent === 'bind' || marker.intent === 'verify') {
       return marker.intent
     }

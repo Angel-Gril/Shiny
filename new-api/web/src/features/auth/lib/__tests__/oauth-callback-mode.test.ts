@@ -37,6 +37,30 @@ const openOpener = { closed: false }
 const bindState = 'bind-state'
 
 describe('resolveOAuthCallbackMode', () => {
+  test('a marked Telegram login window returns authorization to its own parent', () => {
+    const storage = fakeStorage()
+    expect(markOAuthPopup(storage, 'telegram', 'login-state', 'login')).toBe(
+      true
+    )
+    expect(
+      resolveOAuthCallbackMode('telegram', 'login-state', {
+        opener: openOpener,
+        storage,
+      })
+    ).toBe('login-popup')
+    expect(
+      resolveOAuthCallbackMode('telegram', 'other-state', {
+        opener: openOpener,
+        storage,
+      })
+    ).toBe('login')
+    expect(
+      resolveOAuthCallbackMode('telegram', 'login-state', {
+        opener: null,
+        storage,
+      })
+    ).toBe('login')
+  })
   test('matching provider and state mark is treated as a bind flow', () => {
     const storage = fakeStorage()
     expect(markOAuthPopup(storage, 'oidc', bindState, 'bind')).toBe(true)
