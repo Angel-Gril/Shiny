@@ -228,6 +228,70 @@ try {
     "https://ru.shinyapi.com/v1",
   );
 
+  // Client-specific templates, native deep links and key-free downloads.
+  await page.goto(origin + "/docs/?lang=ru#claude-code");
+  await page.locator('#claude-code:not([hidden])').waitFor();
+  assert.equal(await page.locator('#choose-claude-code').getAttribute('aria-selected'),'true');
+  await page.locator('[data-guide-os]').selectOption('linux');
+  await page.locator('[data-guide-model]').fill('claude-fixture');
+  await page.locator('[data-copy-guide="terminal-claude-code"]').click();
+  assert.match(await page.evaluate(()=>navigator.clipboard.readText()),/ANTHROPIC_BASE_URL='https:\/\/ru.shinyapi.com'/);
+  assert.ok(!(await page.evaluate(()=>navigator.clipboard.readText())).includes('shinyapi.com/v1'));
+  await page.locator('#choose-codex').click();
+  await page.locator('[data-copy-guide="config-codex"]').click();
+  assert.match(await page.evaluate(()=>navigator.clipboard.readText()),/wire_api = "responses"/);
+  await page.locator('#choose-codex').focus();
+  await page.keyboard.press('ArrowDown');
+  assert.equal(await page.locator('#choose-claude-code').getAttribute('aria-selected'),'true');
+  await page.keyboard.press('End');
+  assert.equal(await page.locator('#choose-cline').getAttribute('aria-selected'),'true');
+  await page.locator('#choose-opencode').click();
+  await page.locator('[data-guide-os]').selectOption('macos');
+  await page.locator('[data-guide-model]').fill('gpt-fixture');
+  await page.locator('[data-copy-guide="config-opencode"]').click();
+  const openConfig=JSON.parse(await page.evaluate(()=>navigator.clipboard.readText()));
+  assert.equal(openConfig.providers.shiny.settings.apiKey,'{env:SHINY_API_KEY}');
+  await page.locator('[data-guide-model]').fill("bad'; $(whoami)");
+  assert.equal(await page.locator('[data-guide-model]').getAttribute('aria-invalid'),'true');
+  assert.equal(await page.locator('[data-copy-guide]:enabled').count(),0);
+  await page.locator('[data-guide-model]').fill('gpt-fixture');
+  await page.getByRole('button',{name:'English',exact:true}).click();
+  assert.equal(await page.locator('[data-guide-os]').inputValue(),'macos');
+  assert.equal(await page.locator('[data-guide-model]').inputValue(),'gpt-fixture');
+  assert.equal(await page.locator('#choose-opencode').getAttribute('aria-selected'),'true');
+  await page.locator('[data-api-protocol="messages"]').click();
+  await page.locator('[data-copy-guide="api-code-messages"]').click();
+  const apiCopied=await page.evaluate(()=>navigator.clipboard.readText());
+  assert.match(apiCopied,/\/v1\/messages/);assert.match(apiCopied,/anthropic-version/);
+  await page.getByRole('button',{name:'Русский',exact:true}).click();
+  assert.equal(await page.locator('[data-api-protocol="messages"]').getAttribute('aria-selected'),'true');
+  for(const id of ['codex','claude-code','opencode','cc-switch','cherry-studio','cline']) {
+    await page.locator('#choose-'+id).click();
+    assert.ok(await page.locator('#'+id).isVisible());
+  }
+  await page.locator('#choose-codex').click();
+  await page.locator('#clients').scrollIntoViewIfNeeded();
+  await page.screenshot({path:resolve(root,'output/playwright/ru-client-guides-desktop.png')});
+  assert.equal(await page.locator('.skill-source-list a').count(),4);
+  const examplesURL=await page.locator('.guide-download [download]').getAttribute('href');
+  const zipResponse=await context.request.get(examplesURL);
+  assert.equal(zipResponse.status(),200);
+  assert.equal((await zipResponse.body()).subarray(0,2).toString(),'PK');
+  const exampleDownload=page.waitForEvent('download');
+  await page.locator('.guide-download [download]').click();
+  assert.equal((await exampleDownload).suggestedFilename(),'shiny-ru-examples.zip');
+  for(const width of [390,320]) {
+    await page.setViewportSize({width,height:844});
+    await page.goto(origin+'/docs/?lang=ru#opencode');
+    await page.locator('#opencode:not([hidden])').waitFor();
+    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+    const pre=page.locator('#config-opencode').locator('..');
+    assert.ok(await pre.evaluate(el=>el.scrollWidth>el.clientWidth));
+    await page.locator('#clients').scrollIntoViewIfNeeded();
+    await page.screenshot({path:resolve(root,`output/playwright/ru-client-guides-${width}.png`)});
+  }
+  await page.setViewportSize({width:1440,height:1000});
+
   // Catalog errors, manual recovery, empty catalog, and domestic misconfiguration.
   let responseMode = "error";
   await page.route("**/api/pricing", (route) => {

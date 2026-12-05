@@ -232,3 +232,7 @@ RU 的 Telegram 登录在桌面端优先打开居中的 520×680 授权窗口，
 窗口通信核对同源、原窗口对象、provider、intent 和 state；不会在窗口消息或浏览器持久存储里传递访问/刷新 Token。取消、超时、原页面卸载及其他登录会话变化均清理或拒绝延迟结果。现有账号绑定/安全验证仍复用原输送协议。只对 RU Telegram 登录启用桌面小窗口，主站及其他 OAuth 登录保持原方式。
 
 验收时既要验证官方 Telegram 授权页确实在小窗口打开，也要由站长实际完成授权后确认返回原页面。自动化可使用隔离的授权页面替身验证原窗口回调、首次注册/已有账号/二次验证和取消回退；无需输入真实手机号或产生真实用户。不要只把 `_self` 替换为 `_blank` 而跳过回调处理。若第三方/浏览器策略断开 opener，可在实际 Telegram 流程回退整页登录并排查，不能放松消息来源或 state 校验。
+
+### 客户端接入文档
+
+RU 公开门户 `/docs/` 统一维护 Codex、Claude Code、OpenCode、CC Switch、Cherry Studio 和 Cline 的配置步骤；首页工具链接直接定位客户端，控制台继续使用现有文档入口。`#api` 为 Responses、Chat Completions、Anthropic Messages 示例，`#skills` 为来源项目目录。无密钥示例包随当前门户不可变资产发布；不需要新增 Nginx 路由、后台服务或独立仓库，也不改变 New API 的模型、账户和支付配置。构建环境需 Node 22+、Bun、Python 3；发布继续合并 shared 资产并只切换静态门户。

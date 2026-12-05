@@ -1,6 +1,6 @@
 # Shiny RU portal
 
-独立的俄语品牌门户，默认俄语，可切换英语。Node 22+ 和 Bun 构建、原生 ES modules、无运行时依赖；构建时复用 New API 控制台的表达式解析器，生产由 Nginx 提供静态页面，不需要另起 Node 服务。
+独立的俄语品牌门户，默认俄语，可切换英语。Node 22+、Bun 和 Python 3 构建、原生 ES modules、无运行时依赖；构建时复用 New API 控制台的表达式解析器，生产由 Nginx 提供静态页面，不需要另起 Node 服务。
 
 首页现复用主站 `portal/web/` 的纸色主题、蓝色品牌图形与 `portal/particles/` 的交互引擎，在构建时打包到 RU 自己的不可变资源目录。俄语/英语内容与导航独立，不读取主站内容服务，也不需要复制国内数据库。桌面按需播放、手机需主动播放，尊重减少动态/省流量设置；语言切换会释放旧动画。模型、价格、健康统计和账户链接仍全部使用 RU。
 
@@ -22,7 +22,7 @@ node preview.mjs
 | `/` | portal-ru | 俄语首页 |
 | `/catalog/` | portal-ru | 模型广场，搜索、开发者和协议筛选 |
 | `/status/` | portal-ru | 过去 24 小时的模型成功率、延迟与历史样本 |
-| `/docs/` | portal-ru | Python / Node.js / cURL 示例及客户端地址说明 |
+| `/docs/` | portal-ru | 六种客户端的配置指南、三种 API 协议示例和 Skills 来源 |
 | `/downloads/` | portal-ru | RU 连接模板及单独配置的文件链接 |
 | `/legal/` | portal-ru | 开源归属与源码链接 |
 | `/api/pricing` | **RU New API** | 同源、匿名、只读的模型元数据 |
@@ -44,11 +44,21 @@ node preview.mjs
 - 联系入口由 RU 后台“系统设置 → 站点 → 系统信息”的“社区与支持”维护：公告频道、用户群、客服链接和邮箱通过同源 `/api/status.data.public_links` 提供给门户、登录页和控制台。留空会隐藏入口；群组和客服未配置时不会用公告频道代替。公开链接不包含 Telegram Bot/OAuth 密钥。
 - `site.config.mjs` 的 `supportEmail`、`telegramUrl`、`telegramGroupUrl` 和 `supportUrl` 只作为旧后端缺少 `public_links` 或接口暂时不可用时的兼容默认值。后台返回空字段时不会恢复这些默认值。修改后台后，新加载的门户读取新配置，无需重新构建；已打开的门户可刷新查看。
 - `site.config.mjs` 的 `resources` 管理独立下载清单。资源项格式为 `{name, title:{ru,en}, description:{ru,en}, url:"https://…"}`；只展示 HTTPS URL，不允许含账号密码或脚本地址。不要放密钥、私有签名链接或用户文件。
-- 默认只提供自动生成的 `connection-info.json`，内容为 RU 地址及 `SHINY_API_KEY` 环境变量名，**不含 API Key**，不是可以直接导入所有客户端的通用配置。安装包可后续填写官方链接或 RU 自己的稳定 R2 URL，首页不自动复制主站文件或列出未提供的下载。
+- 提供自动生成的 `connection-info.json` 以及无密钥的 `shiny-ru-examples.zip`，内容为 RU 地址及 `SHINY_API_KEY` 环境变量名，**不含 API Key**，不是可以直接导入所有客户端的通用配置。安装包可后续填写官方链接或 RU 自己的稳定 R2 URL，首页不自动复制主站文件或列出未提供的下载。
 - 本轮没有增加另一个内容管理后台或上传服务。以上公开源文件修改后重新构建、发布 RU 门户即可；主站内容工作台和 R2 配置不受影响。若以后需要浏览器维护文件，另配置 RU 独立内容服务与存储权限，不能让 RU 默认读取国内内容库。
 - 站内登录、注册、Key、钱包和控制台使用同标签页原生导航；主站样式复用不会把这些链接改回主域名。深浅色偏好保存在 `shiny-ru-theme`，语言继续与同源控制台的 `i18nextLng` 协作。
 
 语言选择写入同源 `i18nextLng`，进入控制台后使用俄语/英语。返回门户时，有效的 `?lang=ru|en` 优先，其次读取控制台最新的 RU/EN 偏好，再使用门户历史选择或默认俄语；无效 `lang` 不重置偏好。控制台选择其他语言时，双语门户保留该控制台记录，仅在用户明确点击 RU/EN 时更新它。浏览器禁止存储时仍能切换语言。本分支 RU 实例的 `SHINY_SITE_PROFILE=ru` 会让直接首次打开控制台也默认俄语，已保存的语言偏好优先。`DEFAULT_LANGUAGE=ru` 支持俄语 API 错误、事务邮件和通知，用户的明确语言偏好仍优先。
+
+## 客户端指南与示例
+
+详细内容放在公开门户 `/docs/`，首页的工具入口直接定位对应客户端；New API 控制台的现有文档链接指向同一文档，无需另做一套控制台页面。可以直接访问 `#codex`、`#claude-code`、`#opencode`、`#cc-switch`、`#cherry-studio`、`#cline`、`#api` 和 `#skills`。
+
+- 俄语/英语客户端内容和生成器在 `src/client-guides.mjs`。Windows PowerShell、macOS zsh、Linux bash 分别生成当前终端的环境变量命令；不读取或保存真实 API Key。
+- Codex 使用用户级 `config.toml`、`/v1` 和 Responses；Claude Code 使用根地址和 Anthropic Messages；OpenCode 使用其当前官方文档的 `providers/package/settings` JSON 和 `{env:SHINY_API_KEY}`。客户端版本会变化，页面保留官方来源与核对日期，更新时需同步复核，旧版本不可混用配置格式。
+- 下载包由同一生成器构建，包含 `README.md`、`request.py`、`codex.toml`、`opencode.json`。Python 请求只依赖标准库，支持 `--protocol responses|chat|messages`。用户需先设置自己的环境变量与准确模型 ID，合并现有配置；执行请求会正常消耗余额。
+- 示例保留在本仓库商业分支，暂不额外建立 GitHub 仓库。Skills 展示原作者的官方/社区项目链接；用户自行检查许可、兼容性和安装步骤，不自动安装。
+- 构建需要 Python 3（生成确定性的 ZIP；可设 `PYTHON_BIN`）；部署产物仍然全部为静态文件，不需要生产运行 Python/Node/Bun。
 
 ## 构建与发布
 

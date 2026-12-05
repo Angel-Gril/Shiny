@@ -24,7 +24,7 @@ export const homeContent = {
     steps: [
       {
         title: "Создайте аккаунт",
-        text: "Зарегистрируйтесь по email и откройте личный кабинет.",
+        text: "Зарегистрируйтесь через Telegram или email и откройте личный кабинет.",
         link: "/sign-up",
         tag: "01 · Аккаунт",
       },
@@ -184,7 +184,7 @@ export const homeContent = {
     steps: [
       {
         title: "Create an account",
-        text: "Register with your email and open your dashboard.",
+        text: "Register with Telegram or email and open your dashboard.",
         link: "/sign-up",
         tag: "01 · Account",
       },

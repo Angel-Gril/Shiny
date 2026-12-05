@@ -1,4 +1,63 @@
 /* Main portal visual language; RU content and account routes remain independent. */
+.ru-portal .client-guides h2,.ru-portal .api-guide h2,.ru-portal .skills-guide h2 {font-size:clamp(26px,3.5vw,42px);line-height:1.18;letter-spacing:-.035em;margin:0 0 18px}
+.ru-portal .guide-prerequisites {border-block:1px solid var(--line);padding:20px 0;margin:26px 0 32px}
+.ru-portal .guide-prerequisites p {max-width:850px;margin:8px 0}
+.ru-portal .guide-links {display:flex;flex-wrap:wrap;gap:10px 22px;font-size:13px}
+.ru-portal .guide-links a {color:var(--blue)}
+.ru-portal .client-guide-layout {display:grid;grid-template-columns:230px minmax(0,1fr);gap:40px;align-items:start}
+.ru-portal .client-picker {display:flex;flex-direction:column;gap:6px;position:sticky;top:104px;min-width:0}
+.ru-portal .client-picker button {text-align:left;border:1px solid transparent;background:transparent;color:var(--text);font:inherit;padding:12px 14px;border-radius:8px;cursor:pointer}
+.ru-portal .client-picker button strong,.ru-portal .client-picker button span {display:block;overflow-wrap:anywhere}
+.ru-portal .client-picker button span {color:var(--muted);font-size:12px;margin-top:3px}
+.ru-portal .client-picker button[aria-selected=true] {background:var(--blue-soft);border-color:var(--line);color:var(--blue)}
+.ru-portal .client-workspace {min-width:0;max-width:100%}
+.ru-portal .guide-controls {display:grid;grid-template-columns:minmax(180px,1fr) minmax(0,1fr);gap:10px 18px;padding-bottom:22px;border-bottom:1px solid var(--line);margin-bottom:26px}
+.ru-portal .guide-controls label {display:flex;flex-direction:column;gap:7px;font-size:12px;color:var(--muted);min-width:0}
+.ru-portal .guide-controls select,.ru-portal .guide-controls input {width:100%;min-width:0;height:43px;border:1px solid var(--line);border-radius:6px;background:var(--paper);color:var(--text);font:inherit;font-size:14px;padding:8px 10px}
+.ru-portal .guide-controls p {grid-column:1/-1;margin:0;font-size:12px}
+.ru-portal .guide-error {color:#b33628}
+.ru-portal .guide-heading h3 {font-size:27px;line-height:1.2;margin:5px 0 10px}
+.ru-portal .guide-heading p {margin:0 0 12px}
+.ru-portal .client-steps {padding-left:20px;margin:24px 0;max-width:960px}
+.ru-portal .client-steps li {padding-left:5px;margin:12px 0}
+.ru-portal .client-panel h4 {font-size:16px;margin:28px 0 8px}
+.ru-portal .client-panel[hidden],.ru-portal .api-guide [role=tabpanel][hidden],.ru-portal .guide-error[hidden] {display:none}
+.ru-portal .guide-code {min-width:0;max-width:100%;border:1px solid var(--line);border-radius:9px;overflow:hidden;background:var(--paper);margin:15px 0}
+.ru-portal .guide-code-bar {display:flex;gap:15px;align-items:center;justify-content:space-between;padding:10px 14px;background:var(--soft);font-size:12px;border-bottom:1px solid var(--line)}
+.ru-portal .guide-code pre {background:var(--paper);color:var(--text);font-family:var(--mono);font-size:12px;line-height:1.7;padding:18px;max-height:540px;overflow:auto;max-width:100%;margin:0;white-space:pre}
+.ru-portal .guide-code .copy-button {white-space:nowrap;color:var(--blue);cursor:pointer}
+.ru-portal .guide-code .copy-button:disabled {opacity:.45;cursor:not-allowed}
+.ru-portal .guide-path {font-family:var(--mono);font-size:12px;overflow-wrap:anywhere}
+.ru-portal .guide-note {padding:14px 16px;background:var(--soft);border-left:2px solid var(--blue);font-size:13px;line-height:1.7}
+.ru-portal .guide-download {display:flex;justify-content:space-between;align-items:center;gap:20px;border-block:1px solid var(--line);padding:25px 0;margin:35px 0 15px}
+.ru-portal .guide-download p {margin:8px 0 0;max-width:730px}
+.ru-portal .guide-download>a {font-size:13px;white-space:nowrap}
+.ru-portal .api-tabs {display:flex;flex-wrap:wrap;gap:6px;margin:24px 0}
+.ru-portal .api-tabs button {font:inherit;padding:9px 13px;border:1px solid var(--line);border-radius:6px;color:var(--text);background:var(--paper);cursor:pointer}
+.ru-portal .api-tabs button[aria-selected=true] {color:var(--blue);background:var(--blue-soft)}
+.ru-portal .protocol-addresses {display:grid;grid-template-columns:auto minmax(0,1fr);gap:9px 25px;font-size:12px;margin-top:22px}
+.ru-portal .protocol-addresses dd {margin:0;overflow-wrap:anywhere}
+.ru-portal .skill-source-list {border-top:1px solid var(--line);margin:25px 0}
+.ru-portal .skill-source-list>a {display:grid;grid-template-columns:240px minmax(0,1fr);gap:20px;padding:18px 0;border-bottom:1px solid var(--line);font-size:14px}
+.ru-portal .skill-source-list span {color:var(--muted)}
+.ru-portal #clients,.ru-portal #api,.ru-portal #skills,.ru-portal .client-panel {scroll-margin-top:105px}
+.ru-portal [role=tab]:focus-visible,.ru-portal .guide-controls input:focus-visible,.ru-portal .guide-controls select:focus-visible,.ru-portal [data-copy-guide]:focus-visible {outline:2px solid var(--blue);outline-offset:3px}
+@media(max-width:850px) {
+ .ru-portal .client-guide-layout {grid-template-columns:1fr;gap:22px}
+ .ru-portal .client-picker {position:static;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+ .ru-portal .client-picker button {padding:10px;font-size:12px}
+ .ru-portal .guide-download {align-items:flex-start;flex-direction:column}
+}
+@media(max-width:500px) {
+ .ru-portal .client-picker {grid-template-columns:repeat(2,minmax(0,1fr))}
+ .ru-portal .guide-controls {grid-template-columns:1fr}
+ .ru-portal .guide-controls select,.ru-portal .guide-controls input {font-size:16px}
+ .ru-portal .skill-source-list>a {grid-template-columns:1fr;gap:7px}
+ .ru-portal .protocol-addresses {grid-template-columns:1fr;gap:6px}
+ .ru-portal .protocol-addresses dd {margin-bottom:8px;font-size:11px}
+ .ru-portal .guide-code pre {padding:14px;font-size:11px}
+ .ru-portal .guide-download .button {white-space:normal;text-align:center}
+}
 body.ru-portal {
   --bg: #f6f4f0;
   --paper: #fcfbf9;
@@ -779,6 +838,7 @@ body.ru-portal.dark {
   color: var(--muted);
 }
 .ru-portal .main-home .tool-shortcuts {
+  flex-wrap: wrap;
   display: flex;
   align-items: center;
   gap: 12px;

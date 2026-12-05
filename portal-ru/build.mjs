@@ -4,6 +4,7 @@ import { fileURLToPath } from "node:url";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 import config from "./site.config.mjs";
+import {downloadableExamples} from "./src/client-guides.mjs";
 import { translations } from "./src/i18n.mjs";
 import { renderPage, publicRoutes, escapeHtml as e } from "./src/views.mjs";
 
@@ -19,6 +20,7 @@ const sourceNames = [
   "home.mjs",
   "home-content.mjs",
   "public-links.mjs",
+  "client-guides.mjs",
   "skin.css",
 ];
 const files = new Map(
@@ -36,6 +38,11 @@ const bundled = spawnSync(process.env.BUN_BIN || "bun", ["build", join(root, "sr
 if (bundled.error || bundled.status !== 0) throw new Error(`Bun is required to build the shared pricing parser: ${bundled.error?.message || bundled.stderr}`);
 files.set("billing.mjs", bundled.stdout);
 files.set("config.mjs", `export default ${JSON.stringify(config)};\n`);
+const examples=downloadableExamples(config);
+for(const [name,content] of examples) files.set("examples/"+name,content);
+const zip=spawnSync(process.env.PYTHON_BIN || (process.platform==="win32"?"python":"python3"), ["-c", "import io,json,sys,zipfile; b=io.BytesIO(); z=zipfile.ZipFile(b,'w',zipfile.ZIP_DEFLATED); [(lambda i,v: (setattr(i,'compress_type',zipfile.ZIP_DEFLATED),z.writestr(i,v)))(zipfile.ZipInfo(n,(2026,12,5,0,0,0)),v) for n,v in json.load(sys.stdin)]; z.close(); sys.stdout.buffer.write(b.getvalue())"], {input:JSON.stringify([...examples]),maxBuffer:2*1024*1024});
+if(zip.error || zip.status!==0)throw new Error("Python 3 is required to package the client examples: "+(zip.error?.message||zip.stderr));
+files.set("examples/shiny-ru-examples.zip",zip.stdout);
 // Reuse the domestic portal's source assets at build time. No runtime dependency
 // on shinyapi.com or its content service; preserve upstream notices and font license.
 const shared = join(root, "../portal");
