@@ -104,7 +104,7 @@ export const translations = {
     docsIntro: "Четыре шага от аккаунта к рабочей интеграции.",
     step1: "Создайте аккаунт",
     step1Text:
-      "Зарегистрируйтесь по email и откройте личный кабинет Shiny RU.",
+      "Зарегистрируйтесь через Telegram или email и откройте личный кабинет Shiny RU.",
     step2: "Выпустите API-ключ",
     step2Text:
       "В разделе ключей создайте ключ и установите нужный лимит. Храните ключ в переменной окружения на сервере, не публикуйте его в коде сайта.",
@@ -254,7 +254,7 @@ export const translations = {
     docsIntro: "Four steps from an account to a working integration.",
     step1: "Create an account",
     step1Text:
-      "Register with your email and open your Shiny RU dashboard.",
+      "Register with Telegram or email and open your Shiny RU dashboard.",
     step2: "Create an API key",
     step2Text:
       "Create a key in the keys section and set a spending limit. Store it in a server environment variable; never publish it in website code.",

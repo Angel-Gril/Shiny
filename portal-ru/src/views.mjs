@@ -1,6 +1,7 @@
 import { translations } from "./i18n.mjs";
 import { homeContent } from "./home-content.mjs";
 import { renderHome, renderDownloads, icon, assetURL } from "./home.mjs";
+import { renderClientGuides } from "./client-guides.mjs";
 import { resolvePublicLinks } from "./public-links.mjs";
 
 export const publicRoutes = ["/", "/catalog/", "/docs/", "/legal/", "/status/", "/downloads/"];
@@ -109,11 +110,7 @@ function home(t, config, lang, publicLinks) {
 }
 
 function docs(t, config) {
-  return `<section class="section docs-section" id="quickstart"><p class="eyebrow">SHINY / QUICKSTART</p><h1>${e(t.docsTitle)}</h1><p class="hero-intro">${e(t.docsIntro)}</p><div class="docs-layout"><ol class="steps">${[1, 2, 3, 4].map((n) => `<li><span class="step-number">0${n}</span><h2>${e(t[`step${n}`])}</h2><p>${e(t[`step${n}Text`])}</p>${n === 1 ? button("/sign-up", t.start, true) : n === 2 ? button("/keys", t.keySection, true) : n === 3 ? button("/wallet", t.wallet, true) : button("/catalog/", t.allModels, true)}</li>`).join("")}</ol><div class="docs-code"><div class="endpoint-box"><span class="eyebrow">${e(t.endpoint)}</span><code>${e(config.apiBase)}</code><button type="button" class="copy-button" data-copy-endpoint>${e(t.copy)} ⧉</button></div>${codePanel(t, config)}<p class="muted small">${e(t.docsPrice)} <a class="text-link" href="/pricing">${e(t.pricing)} ↗</a></p></div></div><div class="troubleshooting" id="troubleshooting"><h2>${e(t.troubleshooting)}</h2><ul>${["trouble401", "trouble403", "trouble429", "troubleBalance"].map((k) => `<li>${e(t[k])}</li>`).join("")}</ul></div></section>`;
-}
-
-function clientGuides(t, config) {
-  return `<section class="section client-guides" id="clients">${heading(t.clientsEyebrow, t.clientsHeading, t.clientsIntro)}<div class="features">${[1,2,3].map((n) => `<article><span class="feature-icon" aria-hidden="true">0${n}</span><h3>${e(t[`client${n}Title`])}</h3><p>${e(t[`client${n}Text`])}</p><code>${e(n === 2 ? config.apiBase.replace(/\/v1$/, "") : config.apiBase)}</code></article>`).join("")}</div><div class="docs-journey">${button("/wallet", t.wallet, true)}${button("/keys", t.keySection, true)}${button("/usage-logs/common", t.usageLogs, true)}</div><p class="muted small">${e(t.protocolGuide)}</p></section>`;
+  return `<section class="section docs-section" id="quickstart"><p class="eyebrow">SHINY / QUICKSTART</p><h1>${e(t.docsTitle)}</h1><p class="hero-intro">${e(t.docsIntro)}</p><nav class="guide-links" aria-label="${e(t.docs)}"><a href="#clients">CLI / ${t === translations.ru ? "Клиенты" : "Clients"}</a><a href="#api">API</a><a href="#skills">Skills</a></nav><div class="docs-layout"><ol class="steps">${[1, 2, 3, 4].map((n) => `<li><span class="step-number">0${n}</span><h2>${e(t[`step${n}`])}</h2><p>${e(t[`step${n}Text`])}</p>${n === 1 ? button("/sign-up", t.start, true) : n === 2 ? button("/keys", t.keySection, true) : n === 3 ? button("/wallet", t.wallet, true) : button("/catalog/", t.allModels, true)}</li>`).join("")}</ol><div class="docs-code"><div class="endpoint-box"><span class="eyebrow">${e(t.endpoint)}</span><code>${e(config.apiBase)}</code><button type="button" class="copy-button" data-copy-endpoint>${e(t.copy)} ⧉</button></div>${codePanel(t, config)}<p class="muted small">${e(t.docsPrice)} <a class="text-link" href="/pricing">${e(t.pricing)} ↗</a></p></div></div><div class="troubleshooting" id="troubleshooting"><h2>${e(t.troubleshooting)}</h2><ul>${["trouble401", "trouble403", "trouble429", "troubleBalance"].map((k) => `<li>${e(t[k])}</li>`).join("")}</ul></div></section>`;
 }
 
 export function renderPage(path, lang, config, publicLinks = resolvePublicLinks(null, config)) {
@@ -123,7 +120,7 @@ export function renderPage(path, lang, config, publicLinks = resolvePublicLinks(
   const fullNav = `<a href="/"${path === "/" ? ' aria-current="page"' : ""}>${e(h.home)}</a>` + nav + `<a href="/downloads/"${path === "/downloads/" ? ' aria-current="page"' : ""}>${e(h.downloads)}</a>`;
   let content;
   if (path === "/catalog/") content = catalog(t, true);
-  else if (path === "/docs/") content = docs(t, config) + clientGuides(t, config);
+  else if (path === "/docs/") content = docs(t, config) + renderClientGuides(config,lang);
   else if (path === "/status/") content = catalog(t, true, true);
   else if (path === "/downloads/") content = renderDownloads(t, config, lang, e);
   else if (path === "/legal/")

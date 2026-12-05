@@ -1,4 +1,5 @@
 import config from "./config.mjs";
+import {mountClientGuides} from "./client-guides.mjs";
 import { homeContent } from "./home-content.mjs";
 import { translations, getLanguage } from "./i18n.mjs";
 import {
@@ -45,6 +46,7 @@ let request,
   requestNumber = 0,
   toastTimer;
 const t = () => translations[language];
+let guideMount;
 let particleMount, renderNumber = 0, theme;
 try { theme = localStorage.getItem("shiny-ru-theme") || localStorage.getItem("newapi:theme:v1:mode"); } catch {}
 if (theme !== "light" && theme !== "dark") theme = "light";
@@ -123,6 +125,8 @@ function fillFilters() {
 }
 
 function render(updateConsolePreference = true) {
+  const guideState=guideMount?.getState();
+  guideMount?.dispose();guideMount=undefined;
   particleMount?.dispose(); particleMount = undefined;
   const serial = ++renderNumber;
   document.documentElement.lang = language;
@@ -131,6 +135,8 @@ function render(updateConsolePreference = true) {
       ? t().title
       : `${path === "/catalog/" ? t().models : path === "/docs/" ? t().docs : path === "/status/" ? t().healthTitle : path === "/downloads/" ? homeContent[language].downloads : t().legal} — Shiny`;
   root.innerHTML = renderPage(path, language, config, publicLinks);
+  guideMount=mountClientGuides(root,config,copy,guideState);
+  guideMount.setModels(catalog.models);
   applyTheme();
   if (path === "/") setTimeout(() => mountHomeParticles(serial), 150);
   codeKind = "python";
@@ -140,7 +146,7 @@ function render(updateConsolePreference = true) {
 }
 
 async function loadCatalog() {
-  if (!document.querySelector("#model-grid")) return;
+  if (!document.querySelector("#model-grid") && !document.querySelector("#clients")) return;
   request?.abort();
   const controller = new AbortController();
   request = controller;
@@ -149,7 +155,7 @@ async function loadCatalog() {
   catalog.state = "loading";
   health.state = "loading";
   drawCatalog();
-  const healthRequest = fetchHealth(config.healthEndpoint, controller.signal).then((data) => {
+  const healthRequest = !document.querySelector("#model-grid") ? Promise.resolve() : fetchHealth(config.healthEndpoint, controller.signal).then((data) => {
     if (serial !== requestNumber) return;
     health = {...data, state:"ready"};
     drawCatalog();
@@ -167,6 +173,7 @@ async function loadCatalog() {
     );
     if (serial !== requestNumber) return;
     catalog = { ...result, state: result.models.length ? "ready" : "empty" };
+    guideMount?.setModels(catalog.models);
     query = "";
     vendor = "";
     protocol = "";
