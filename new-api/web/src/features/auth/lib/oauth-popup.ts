@@ -41,20 +41,32 @@ export interface OAuthPopupExchange {
 
 interface OAuthPopupOptions {
   provider: string
-  intent: 'bind' | 'verify'
+  intent: 'login' | 'bind' | 'verify'
+  windowFeatures?: string
   signal: AbortSignal
   prepare: (signal: AbortSignal) => Promise<{ state: string; url: string }>
 }
 
-// Window transport only: account binding and security verification each submit
-// their own authenticated callback request after receiving the exchange.
+// Window transport only: callers redeem the returned code in the originating
+// page. Login is anonymous; binding and verification retain authenticated requests.
 export function openOAuthPopup(
   options: OAuthPopupOptions
 ): Promise<OAuthPopupExchange> {
   if (options.signal.aborted) return Promise.reject(options.signal.reason)
-  const popup = window.open('', '_blank')
+  let popup: Window | null
+  try {
+    popup = options.windowFeatures
+      ? window.open('', '_blank', options.windowFeatures)
+      : window.open('', '_blank')
+  } catch {
+    return Promise.reject(
+      new AuthOperationError('OAuth pop-up was blocked', 'OAUTH_POPUP_BLOCKED')
+    )
+  }
   if (!popup) {
-    return Promise.reject(new AuthOperationError('OAuth pop-up was blocked'))
+    return Promise.reject(
+      new AuthOperationError('OAuth pop-up was blocked', 'OAUTH_POPUP_BLOCKED')
+    )
   }
   const controller = new AbortController()
   return new Promise((resolve, reject) => {
@@ -177,7 +189,10 @@ export function openOAuthPopup(
             options.intent
           )
         ) {
-          throw new AuthOperationError('OAuth popup storage is unavailable.')
+          throw new AuthOperationError(
+            'OAuth popup storage is unavailable.',
+            'OAUTH_POPUP_STORAGE_UNAVAILABLE'
+          )
         }
         popup.location.replace(authorization.url)
       })

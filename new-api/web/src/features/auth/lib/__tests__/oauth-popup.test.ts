@@ -213,6 +213,36 @@ it('reports a blocked popup without starting authorization', async () => {
   expect(prepare).not.toHaveBeenCalled()
 })
 
+it('opens a centered login transport window and accepts its callback only once', async () => {
+  const popup = popupWindow()
+  const features = 'popup=yes,width=520,height=680,left=200,top=50'
+  const prepare = vi.fn(async () => ({
+    state: 'state',
+    url: 'https://oauth.telegram.org/auth?origin=https%3A%2F%2Fexample.com',
+  }))
+  const result = openOAuthPopup({
+    provider: 'telegram',
+    intent: 'login',
+    signal: new AbortController().signal,
+    windowFeatures: features,
+    prepare,
+  })
+  expect(window.open).toHaveBeenCalledWith('', '_blank', features)
+  await Promise.resolve()
+  callbackMessage(popup, {
+    provider: 'telegram',
+    intent: 'login',
+    state: 'wrong',
+  })
+  callbackMessage(popup, { provider: 'telegram', intent: 'login' })
+  callbackMessage(popup, { provider: 'telegram', intent: 'login' })
+  const exchange = await result
+  expect(exchange.callback.provider).toBe('telegram')
+  exchange.finish({ success: true })
+  expect(popup.closed).toBe(true)
+  expect(prepare).toHaveBeenCalledTimes(1)
+})
+
 it('times out an unfinished authorization and clears its listeners and timers', async () => {
   vi.useFakeTimers()
   const popup = popupWindow()

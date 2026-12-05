@@ -18,14 +18,13 @@ For commercial licensing, please contact support@quantumnous.com
 */
 import { useState, useRef, useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
-import { toast } from 'sonner'
 
 import { clearAuthentication } from '@/lib/api'
 import { handleServerError } from '@/lib/handle-server-error'
 import { AuthOperationError } from '@/lib/secure-verification'
 import { createServerError } from '@/lib/server-error-message'
 
-import { createOAuthAuthorization, createOAuthFlow, logout } from '../api'
+import { createOAuthFlow, logout } from '../api'
 import {
   buildGitHubOAuthUrl,
   buildDiscordOAuthUrl,
@@ -34,6 +33,7 @@ import {
 } from '../lib/oauth'
 import { rememberOAuthLoginRedirect } from '../lib/oauth-callback-mode'
 import type { SystemStatus, CustomOAuthProviderInfo } from '../types'
+import { useTelegramLogin } from './use-telegram-login'
 
 /**
  * Hook for managing OAuth login
@@ -170,30 +170,7 @@ export function useOAuthLogin(
     }
   }
 
-  const handleTelegramLogin = async () => {
-    if (!status?.telegram_oauth_configured) {
-      toast.error(
-        t(
-          'Telegram OAuth is not configured or enabled. Please contact your administrator.'
-        )
-      )
-      return
-    }
-    setIsLoading(true)
-    try {
-      const authorization = await createOAuthAuthorization('telegram', 'login')
-      if (!authorization.authorizationUrl) {
-        throw new AuthOperationError('Failed to initialize OAuth')
-      }
-      await resetSession()
-      rememberOAuthLoginRedirect(authorization.state, redirectTo)
-      window.open(authorization.authorizationUrl, '_self')
-    } catch (error) {
-      handleServerError(AuthOperationError.from(error))
-    } finally {
-      setIsLoading(false)
-    }
-  }
+  const telegramLogin = useTelegramLogin(status, redirectTo, resetSession)
 
   const handleCustomOAuthLogin = async (provider: CustomOAuthProviderInfo) => {
     if (!provider.authorization_endpoint || !provider.client_id) return
@@ -228,14 +205,14 @@ export function useOAuthLogin(
   }
 
   return {
-    isLoading,
+    isLoading: isLoading || telegramLogin.isLoading,
     githubButtonText,
     githubButtonDisabled,
     handleGitHubLogin,
     handleDiscordLogin,
     handleOIDCLogin,
     handleLinuxDOLogin,
-    handleTelegramLogin,
+    handleTelegramLogin: telegramLogin.login,
     handleCustomOAuthLogin,
   }
 }
