@@ -17,7 +17,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 For commercial licensing, please contact support@quantumnous.com
 */
 import { Gift, ExternalLink, Loader2, Receipt, WalletCards } from 'lucide-react'
-import { useState, useEffect } from 'react'
+import { useState } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
 
 import { Alert, AlertDescription } from '@/components/ui/alert'
@@ -117,12 +117,14 @@ export function RechargeFormCard({
   const { t } = useTranslation()
   const [localAmount, setLocalAmount] = useState(topupAmount.toString())
 
-  useEffect(() => {
-    // Empty string must survive, otherwise the field can never be cleared
-    setLocalAmount((prev) =>
-      prev === '' && topupAmount === 0 ? prev : topupAmount.toString()
-    )
-  }, [topupAmount])
+  const [previousAmount, setPreviousAmount] = useState(topupAmount)
+  if (previousAmount !== topupAmount) {
+    setPreviousAmount(topupAmount)
+    // Keep an explicitly cleared field empty when the parent accepts zero.
+    if (localAmount !== '' || topupAmount !== 0) {
+      setLocalAmount(topupAmount.toString())
+    }
+  }
 
   const handleAmountChange = (value: string) => {
     setLocalAmount(value)

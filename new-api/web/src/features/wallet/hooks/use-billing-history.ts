@@ -188,7 +188,14 @@ export function useBillingHistory(options: UseBillingHistoryOptions = {}) {
   useEffect(() => {
     if (!enabled || keyword !== debouncedKeyword) return
 
-    void fetchBillingHistory()
+    let cancelled = false
+    queueMicrotask(() => {
+      if (!cancelled) void fetchBillingHistory()
+    })
+    return () => {
+      cancelled = true
+      requestIdRef.current += 1
+    }
   }, [debouncedKeyword, enabled, fetchBillingHistory, keyword])
 
   return {

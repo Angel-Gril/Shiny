@@ -78,7 +78,16 @@ export function Wallet(props: WalletProps) {
   const [paymentLoading, setPaymentLoading] = useState<string | null>(null)
   const [confirmDialogOpen, setConfirmDialogOpen] = useState(false)
   const [transferDialogOpen, setTransferDialogOpen] = useState(false)
-  const [billingDialogOpen, setBillingDialogOpen] = useState(false)
+  const [billingDialogOpen, setBillingDialogOpen] = useState(
+    Boolean(props.initialShowHistory)
+  )
+  const [previousShowHistory, setPreviousShowHistory] = useState(
+    props.initialShowHistory
+  )
+  if (previousShowHistory !== props.initialShowHistory) {
+    setPreviousShowHistory(props.initialShowHistory)
+    if (props.initialShowHistory) setBillingDialogOpen(true)
+  }
   const [redemptionCode, setRedemptionCode] = useState('')
   const [creemDialogOpen, setCreemDialogOpen] = useState(false)
   const [selectedCreemProduct, setSelectedCreemProduct] =
@@ -139,12 +148,17 @@ export function Wallet(props: WalletProps) {
   })
 
   useEffect(() => {
-    fetchUser()
+    let cancelled = false
+    queueMicrotask(() => {
+      if (!cancelled) void fetchUser()
+    })
+    return () => {
+      cancelled = true
+    }
   }, [fetchUser])
 
   useEffect(() => {
     if (props.initialShowHistory) {
-      setBillingDialogOpen(true)
       window.history.replaceState({}, '', window.location.pathname)
     }
   }, [props.initialShowHistory])

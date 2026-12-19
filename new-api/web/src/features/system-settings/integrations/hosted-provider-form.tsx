@@ -18,7 +18,7 @@ For commercial licensing, please contact support@quantumnous.com
 */
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { useForm } from 'react-hook-form'
+import { useForm, useWatch } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
@@ -102,7 +102,7 @@ export function HostedProviderForm(props: {
       toast.success(t('Configuration saved'))
     },
   })
-  const environment = form.watch('environment')
+  const environment = useWatch({ control: form.control, name: 'environment' })
   const canCreate =
     selected &&
     !((props.provider === 'cispay' || liveOnly) && environment === 'test')

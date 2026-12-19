@@ -44,7 +44,8 @@ export function useRUPayment(options: {
   const dismiss = useRUPaymentStore((state) => state.dismiss)
   const current = options.enabled && pending?.userId === userId ? pending : null
   const [open, setOpen] = useState(Boolean(current))
-  const [pollStopped, setPollStopped] = useState(false)
+  const [stoppedOrder, setStoppedOrder] = useState<string | null>(null)
+  const pollStopped = stoppedOrder === current?.orderId
   const queryClient = useQueryClient()
   const creditedOrder = useRef('')
 
@@ -84,9 +85,12 @@ export function useRUPayment(options: {
   }, [current, discovery.data, options.enabled, setPending, userId])
 
   useEffect(() => {
-    if (!open) return
-    setPollStopped(false)
-    const timer = window.setTimeout(() => setPollStopped(true), 5 * 60 * 1000)
+    const orderId = current?.orderId
+    if (!open || !orderId) return
+    const timer = window.setTimeout(
+      () => setStoppedOrder(orderId),
+      5 * 60 * 1000
+    )
     return () => window.clearTimeout(timer)
   }, [open, current?.orderId])
 
@@ -156,6 +160,7 @@ export function useRUPayment(options: {
       if (!userId || useAuthStore.getState().auth.user?.id !== userId) {
         throw new Error('Payment request failed')
       }
+      setStoppedOrder(null)
       setPending({ userId, ...checkout })
       setOpen(true)
     },
@@ -164,6 +169,7 @@ export function useRUPayment(options: {
 
   const resume = useCallback(
     (record?: TopupRecord) => {
+      setStoppedOrder(null)
       if (record && userId) {
         setPending({
           userId,
@@ -177,6 +183,7 @@ export function useRUPayment(options: {
   )
 
   const changeOpen = (nextOpen: boolean) => {
+    if (nextOpen) setStoppedOrder(null)
     setOpen(nextOpen)
     if (
       !nextOpen &&
