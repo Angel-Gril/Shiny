@@ -82,17 +82,23 @@ import {
   type TimeCondition,
   type TimeFunc,
 } from '@/features/pricing/lib/billing-expr'
+import { compileBillingExpression } from '@/features/pricing/lib/billing-expression/parser'
 import {
   parseVisualBillingDocument,
   serializeVisualBillingDocument,
   type VisualBillingDocument,
 } from '@/features/pricing/lib/billing-expression/visual'
 import {
+  CACHE_PRICING_MODES,
+  getCachePriceLabels,
+  showCachePrice,
+  getCachePricingMode,
+} from '@/features/pricing/lib/cache-pricing'
+import {
   type ExtraTokenValues,
   createDefaultVisualConfig,
   evalExprLocally,
   buildEstimatorTokens,
-  exprUsesExtraVars,
   generateExprFromVisualConfig,
 } from '@/features/pricing/lib/tier-expr'
 import { cn } from '@/lib/utils'
@@ -316,9 +322,9 @@ function RawExprEditor({ exprString, onChange }: RawExprEditorProps) {
           <div>
             {t('Variables')}: <code>len</code>, <code>p</code>, <code>c</code>,{' '}
             <code>cr</code>, <code>cc</code>, <code>cc1h</code>,{' '}
-            <code>cc30m</code>, <code>cc12h</code>,{' '}
-            <code>img</code>, <code>img_cr</code>, <code>img_o</code>,{' '}
-            <code>ai</code>, <code>ao</code>
+            <code>cc30m</code>, <code>cc12h</code>, <code>img</code>,{' '}
+            <code>img_cr</code>, <code>img_o</code>, <code>ai</code>,{' '}
+            <code>ao</code>
           </div>
           <div>
             {t('Functions')}: <code>tier(name, value)</code>,{' '}
@@ -716,12 +722,18 @@ function PresetSection({ applyPreset }: PresetSectionProps) {
 // ---------------------------------------------------------------------------
 
 type EstimatorProps = {
+  modelName?: string
   currency: PricingCurrency
   effectiveExpr: string
   fullExpr: string
 }
 
-function CostEstimator({ effectiveExpr, fullExpr, currency }: EstimatorProps) {
+function CostEstimator({
+  modelName,
+  effectiveExpr,
+  fullExpr,
+  currency,
+}: EstimatorProps) {
   const { t } = useTranslation()
   const inputId = useId()
   const outputId = useId()
@@ -743,24 +755,71 @@ function CostEstimator({ effectiveExpr, fullExpr, currency }: EstimatorProps) {
     audioOutputTokens: 0,
   })
 
-  const usesExtras = useMemo(
-    () => exprUsesExtraVars(effectiveExpr),
+  const compiled = useMemo(
+    () => compileBillingExpression(effectiveExpr),
     [effectiveExpr]
   )
+  const usedVariables: ReadonlySet<string> =
+    compiled.status === 'ready' ? compiled.variables : new Set()
+  const usesExtras = BILLING_EXTRA_VARS.some((variable) =>
+    usedVariables.has(variable.key)
+  )
+  const cacheMode = getCachePricingMode(usedVariables, modelName)
+  const hasExplicit30m = usedVariables.has('cc30m')
+  const activeExtras = useMemo(() => {
+    const values = { ...extras }
+    for (const variable of BILLING_EXTRA_VARS) {
+      if (
+        variable.field &&
+        (!usesExtras ||
+          (CACHE_PRICING_MODES.custom.variables.includes(variable.key) &&
+            !showCachePrice(cacheMode, variable.key, hasExplicit30m)))
+      ) {
+        values[
+          variable.field.replace('Price', 'Tokens') as keyof ExtraTokenValues
+        ] = 0
+      }
+    }
+    return values
+  }, [extras, cacheMode, usesExtras, hasExplicit30m])
 
   const tokens = useMemo(() => {
-    const values = buildEstimatorTokens(promptTokens, completionTokens, extras, effectiveExpr)
+    const values = buildEstimatorTokens(
+      promptTokens,
+      completionTokens,
+      activeExtras,
+      effectiveExpr
+    )
     if (lengthOverride.trim()) values.len = Number(lengthOverride)
     return values
-  }, [promptTokens, completionTokens, extras, lengthOverride, effectiveExpr])
+  }, [
+    promptTokens,
+    completionTokens,
+    activeExtras,
+    lengthOverride,
+    effectiveExpr,
+  ])
 
   const result = useMemo(
     () =>
-      evalExprLocally(effectiveExpr, promptTokens, completionTokens, extras, {
-        tokens,
-        now: billingTime === undefined ? undefined : new Date(billingTime),
-      }),
-    [effectiveExpr, promptTokens, completionTokens, extras, tokens, billingTime]
+      evalExprLocally(
+        effectiveExpr,
+        promptTokens,
+        completionTokens,
+        activeExtras,
+        {
+          tokens,
+          now: billingTime === undefined ? undefined : new Date(billingTime),
+        }
+      ),
+    [
+      effectiveExpr,
+      promptTokens,
+      completionTokens,
+      activeExtras,
+      tokens,
+      billingTime,
+    ]
   )
 
   if (result.error === 'task usage') {
@@ -776,7 +835,11 @@ function CostEstimator({ effectiveExpr, fullExpr, currency }: EstimatorProps) {
   }
 
   return (
-    <div className='bg-muted/30 space-y-3 rounded-md border p-3'>
+    <div
+      role='group'
+      aria-label={t('Token estimator')}
+      className='bg-muted/30 space-y-3 rounded-md border p-3'
+    >
       <div className='space-y-1'>
         <h4 className='text-sm font-medium'>{t('Token estimator')}</h4>
         <p className='text-muted-foreground text-xs'>
@@ -829,14 +892,26 @@ function CostEstimator({ effectiveExpr, fullExpr, currency }: EstimatorProps) {
             // guaranteed to have a non-null `field` (the `len` condition-only
             // variable is filtered out). Narrow the type here for safety.
             if (!variable.field) return null
+            if (
+              CACHE_PRICING_MODES.custom.variables.includes(variable.key) &&
+              !showCachePrice(cacheMode, variable.key, hasExplicit30m)
+            ) {
+              return null
+            }
             const stateKey = variable.field.replace(
               'Price',
               'Tokens'
             ) as keyof ExtraTokenValues
             return (
               <div key={variable.key} className='space-y-1'>
-                <Label className='text-xs'>{t(variable.shortLabel)}</Label>
+                <Label
+                  htmlFor={`${inputId}-${variable.key}`}
+                  className='text-xs'
+                >
+                  {t(getCachePriceLabels(variable, cacheMode).shortLabel)}
+                </Label>
                 <DraftNumberInput
+                  id={`${inputId}-${variable.key}`}
                   min={0}
                   value={extras[stateKey]}
                   onValueChange={(value) =>
@@ -1047,6 +1122,7 @@ function LlmPromptHelper({ modelName }: LlmPromptHelperProps) {
 export type TieredPricingEditorProps = {
   currency?: PricingCurrency
   modelName?: string
+  supportsImages?: boolean
   billingExpr: string
   requestRuleExpr: string
   onBillingExprChange: (next: string) => void
@@ -1064,6 +1140,7 @@ function parseTierEditorDocument(source: string): VisualBillingDocument | null {
 export const TieredPricingEditor = memo(function TieredPricingEditor({
   currency = USD_PRICING_CURRENCY,
   modelName,
+  supportsImages,
   billingExpr: currentExpr,
   requestRuleExpr: currentRequestRuleExpr,
   onBillingExprChange,
@@ -1107,6 +1184,10 @@ export const TieredPricingEditor = memo(function TieredPricingEditor({
   const canUseVisualRules =
     !ruleExpr || tryParseRequestRuleExpr(ruleExpr) !== null
   const effectiveExpr = baseExpr
+  const imagePricing =
+    supportsImages && serialized?.ok
+      ? compileBillingExpression(serialized.source)
+      : null
 
   const handleDocumentChange = useCallback(
     (next: VisualBillingDocument) => {
@@ -1230,7 +1311,13 @@ export const TieredPricingEditor = memo(function TieredPricingEditor({
       <div className='bg-muted/30 space-y-3 rounded-md border p-3'>
         {editorMode === 'visual' && visualDocument && (
           <VisualBillingDocumentEditor
+            key={`${modelName ?? ''}:${visualDocument.source}`}
+            modelName={modelName}
             document={visualDocument}
+            showImageRequestHint={
+              imagePricing?.status === 'ready' &&
+              !imagePricing.variables.has('image_count')
+            }
             currency={currency}
             issues={serialized && !serialized.ok ? serialized.issues : []}
             onChange={handleDocumentChange}
@@ -1309,6 +1396,7 @@ export const TieredPricingEditor = memo(function TieredPricingEditor({
       </div>
 
       <CostEstimator
+        modelName={modelName}
         effectiveExpr={effectiveExpr}
         fullExpr={
           editorMode === 'raw'

@@ -1,5 +1,5 @@
 {
-  "as_of": "2026-11-27",
+  "as_of": "2026-12-19",
   "new_api": {
     "upstream_commit": "c9c6da2786b6a0912215127e78e28fbc6650c85f",
     "production_release": "release-20261127-audit",
@@ -58,10 +58,7 @@
       "rolling_transition_drained": true,
       "max_request_body_mib": 256,
       "legacy_enabled_normalized_false": true,
-      "public_browser_widths": [
-        1440,
-        390
-      ]
+      "public_browser_widths": [1440, 390]
     },
     "national_billing": {
       "implementation_pr": "https://github.com/Angel-Gril/Shiny/pull/31",
@@ -76,11 +73,7 @@
         "group_ratios_preserved": true
       },
       "xkrelay_models": 13,
-      "retained_zerocat_models": [
-        "deepseek-v4-flash",
-        "minimax-m3",
-        "minimax-m3.1-flash"
-      ],
+      "retained_zerocat_models": ["deepseek-v4-flash", "minimax-m3", "minimax-m3.1-flash"],
       "national_group_ratio": 0.35,
       "recharge_price": 1,
       "exchange_conversion_in_expression": false,
@@ -107,12 +100,21 @@
         "frontend_release": "web-rc47-20261028"
       }
     ],
-    "upstream_release": "v1.0.0-rc.51"
+    "upstream_release": "v1.0.0-rc.51",
+    "rc53_candidate": {
+      "upstream_release": "v1.0.0-rc.53",
+      "upstream_commit": "0143253591179419b6a1a374ee8e350018dd6c66",
+      "source_branch": "upgrade/cn-newapi-rc53",
+      "candidate_version": "shiny-rc53-cn-20261219",
+      "binary_sha256": "3a6011423b0c97f7e49081386a722a9339ea69c239989c0c95b3a42be9572fe8",
+      "frontend_index_sha256": "ac0bf4f7d9004e8e0ee94a7178da3f0c26c681742339e3652d68dee5db0d2614",
+      "release_record": "ops/releases/2026-12-19-cn-rc53.md"
+    }
   },
   "cpa": {
-    "version": "v8.1.1",
-    "commit": "6eb8554f0ede597b2aa3e508ffb3f111d3c2b9e6",
-    "binary_sha256": "96397f12b5aa59a37c85e7e93d8a1d5320784a502ccb13e09fc391b7fecf0337",
+    "version": "v8.1.31",
+    "commit": "4bcc50d0f164888104a1b64a79bb95dd3a459965",
+    "binary_sha256": "d7eca54b2efe5ffef8af5c76f6d6fe972ea0f0989153fa99de2b8c51baff0d40",
     "build": "official linux amd64 release tarball, plugin-enabled",
     "key_router": "v0.5.0",
     "account_concurrency": "v0.1.8",
@@ -125,18 +127,18 @@
     "codex_stream_bootstrap_timeout": "20s",
     "locally_modified_kernel": false,
     "kiro_ha": "v0.9.14",
-    "upgrade_from": "v8.0.51",
-    "upgrade_reason": "official scheduler fallthrough, stream cancellation, usage metadata and credential refresh fixes; existing account controls retained",
+    "upgrade_from": "v8.1.1",
+    "upgrade_reason": "Official scheduler, websocket, cancellation and usage fixes with existing plugins",
     "upgrade_candidate_passed": 43,
-    "upgrade_production_changed": "2026-11-23T11:29:55Z",
-    "upgrade_restart_to_healthy_seconds": 13.543,
+    "upgrade_production_changed": "2026-12-19T15:09:47Z",
+    "upgrade_restart_to_healthy_seconds": 44.192,
     "upgrade_credentials_preserved": true,
     "upgrade_peers_not_restarted": true,
     "upgrade_collector": "running",
     "upgrade_dead_letters": 0,
-    "package_sha256": "9e649caa862aae65dbc9374c993e507dc26aa3668e2999a2714505e79755a7f2",
+    "package_sha256": "bda7e6a0c1f706afeef2034e4493972c2422a53748c3d843543ec4ea4aca3bb6",
     "upgrade_five_minute_healthy": true,
-    "upgrade_temporary_artifacts_removed": true
+    "upgrade_temporary_artifacts_removed": false
   },
   "cpamp": {
     "version": "v1.14.10",
@@ -168,10 +170,7 @@
     "source_commit": "271dd465eda87431d8e622e05338a94fccb0a956",
     "merge_commit": "4356d5e13c5f9073a2e9a733a22ccaf846104683",
     "archive_sha256": "545ae10bb2f5362db062ebc9a3660ece711b57d4dfd29988542250f89aceeebf",
-    "archive_scope": [
-      "portal/site",
-      "console/site"
-    ],
+    "archive_scope": ["portal/site", "console/site"],
     "file_count": 1878
   }
 }

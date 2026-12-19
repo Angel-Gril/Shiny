@@ -191,11 +191,17 @@ try:
     assert controls() == before['control_files'], 'Protected configuration changed'
     assert {name: pid(name) for name in peers} == before['peer_pids'], 'An unrelated backend restarted'
     current = verify_credentials(offline_credentials)
-    for _ in range(40):
+    # Collector reconnect backoff can reach 30 seconds after a restart.
+    stable = 0
+    for _ in range(120):
         status = api('/status', 18318)[0]
-        if status['collector']['collector'] == 'running' and status['deadLetters'] == 0:
-            break
-        time.sleep(.25)
+        if status['collector']['collector'] == 'running' and status['deadLetters'] == 0 and not status['collector'].get('lastError'):
+            stable += 1
+            if stable >= 6:
+                break
+        else:
+            stable = 0
+        time.sleep(1)
     else:
         raise RuntimeError('CPAMP collector did not recover')
     database = database_summary()

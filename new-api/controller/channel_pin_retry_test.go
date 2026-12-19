@@ -9,7 +9,9 @@ import (
 	"github.com/QuantumNous/new-api/middleware"
 	"github.com/QuantumNous/new-api/model"
 	"github.com/QuantumNous/new-api/setting"
+	"github.com/QuantumNous/new-api/setting/config"
 	"github.com/QuantumNous/new-api/setting/operation_setting"
+	"github.com/QuantumNous/new-api/setting/perf_metrics_setting"
 	"github.com/QuantumNous/new-api/setting/ratio_setting"
 	"maps"
 	"net/http"
@@ -30,6 +32,11 @@ import (
 )
 
 func TestContentAuditChannelExclusionRetryBoundary(t *testing.T) {
+	// These synthetic relays must not enter the process-wide model square metrics.
+	metrics := config.GlobalConfig.Get("perf_metrics_setting").(*perf_metrics_setting.PerfMetricsSetting)
+	previousMetrics := metrics.Enabled
+	metrics.Enabled = false
+	t.Cleanup(func() { metrics.Enabled = previousMetrics })
 	for _, tc := range []struct {
 		name        string
 		excluded    []int
