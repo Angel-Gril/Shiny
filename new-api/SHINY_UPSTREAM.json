@@ -1,7 +1,7 @@
 {
   "repository": "https://github.com/QuantumNous/new-api",
-  "commit": "c9c6da2786b6a0912215127e78e28fbc6650c85f",
-  "snapshot": "Shiny reviewed three-way integration of official v1.0.0-rc.51; 2026-11-23",
+  "commit": "0143253591179419b6a1a374ee8e350018dd6c66",
+  "snapshot": "Shiny three-way integration from v1.0.0-rc.51 to v1.0.0-rc.53, 2026-12-19",
   "local_features": [
     "audit off/shadow/preflight",
     "keyword signal/block",
@@ -9,8 +9,8 @@
     "abuse review false-positive reduction",
     "independent portal full navigation"
   ],
-  "release": "v1.0.0-rc.51",
-  "baseline_commit": "e835b1bfc43b565d625537830dbfb19328925134",
+  "release": "v1.0.0-rc.53",
+  "baseline_commit": "c9c6da2786b6a0912215127e78e28fbc6650c85f",
   "integration_notes": [
     "official Responses streaming, provider channel selection, URL credential masking and cache billing retained",
     "Shiny audit off/shadow/preflight, keyword signal/block, abuse review and long-context coverage retained",
@@ -20,6 +20,8 @@
     "official retired-sensitive-word migration adopted; empty/disabled legacy defaults prevent unintended activation",
     "Shiny signal list remains historical and is not migrated into blocking rules",
     "official request processing is primary; legacy-audit compatibility entry retained",
-    "cc30m remains classified as chat usage"
+    "cc30m remains classified as chat usage",
+    "rc.53 pluginkit, model catalog ordering, email delivery and optional empty-stream policy",
+    "Preserve site-specific Turnstile action and hostname checks, retry selection and pricing calendar"
   ]
 }

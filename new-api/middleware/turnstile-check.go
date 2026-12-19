@@ -29,8 +29,8 @@ var turnstileUsedTokens = struct {
 
 // Cloudflare replay detection is eventually consistent. The atomic guard stops
 // a second redemption at this gateway; Redis shares it across application nodes.
-func claimTurnstileToken(c *gin.Context, token string) bool {
-	digest := sha256.Sum256([]byte(common.TurnstileSiteKey + ":" + token))
+func claimTurnstileToken(c *gin.Context, siteKey, token string) bool {
+	digest := sha256.Sum256([]byte(siteKey + ":" + token))
 	if common.RedisEnabled {
 		if common.RDB == nil {
 			return false
@@ -58,12 +58,15 @@ func claimTurnstileToken(c *gin.Context, token string) bool {
 
 func TurnstileCheck(expectedAction string) gin.HandlerFunc {
 	return func(c *gin.Context) {
-		if !common.TurnstileCheckEnabled {
+		common.OptionMapRWMutex.RLock()
+		enabled, siteKey, secret, serverAddress := common.TurnstileCheckEnabled, common.TurnstileSiteKey, common.TurnstileSecretKey, system_setting.ServerAddress
+		common.OptionMapRWMutex.RUnlock()
+		if !enabled {
 			c.Next()
 			return
 		}
 		reject := func() { common.ApiErrorT(c, "Turnstile verification failed, please refresh and try again!"); c.Abort() }
-		if !common.TurnstileConfigured() {
+		if strings.TrimSpace(siteKey) == "" || strings.TrimSpace(secret) == "" {
 			reject()
 			return
 		}
@@ -71,16 +74,17 @@ func TurnstileCheck(expectedAction string) gin.HandlerFunc {
 		if token == "" {
 			token = c.Query("turnstile")
 		} // Already-open older frontends retain their transport.
+		token = strings.TrimSpace(token)
 		if token == "" || len(token) > 2048 {
 			reject()
 			return
 		}
-		origin, err := url.Parse(system_setting.ServerAddress)
+		origin, err := url.Parse(serverAddress)
 		if err != nil || origin.Hostname() == "" || expectedAction == "" {
 			reject()
 			return
 		}
-		request, err := http.NewRequestWithContext(c.Request.Context(), http.MethodPost, "https://challenges.cloudflare.com/turnstile/v0/siteverify", strings.NewReader(url.Values{"secret": {common.TurnstileSecretKey}, "response": {token}, "remoteip": {c.ClientIP()}}.Encode()))
+		request, err := http.NewRequestWithContext(c.Request.Context(), http.MethodPost, "https://challenges.cloudflare.com/turnstile/v0/siteverify", strings.NewReader(url.Values{"secret": {secret}, "response": {token}, "remoteip": {c.ClientIP()}}.Encode()))
 		if err != nil {
 			reject()
 			return
@@ -88,20 +92,22 @@ func TurnstileCheck(expectedAction string) gin.HandlerFunc {
 		request.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 		response, err := turnstileHTTPClient.Do(request)
 		if err != nil {
+			common.SysError(common.LogText("Turnstile verification request failed"))
 			reject()
 			return
 		}
 		defer response.Body.Close()
 		if response.StatusCode != http.StatusOK {
+			common.SysError(common.LogText("Turnstile verification returned HTTP %d", response.StatusCode))
 			reject()
 			return
 		}
 		var result turnstileCheckResponse
-		if common.DecodeJson(io.LimitReader(response.Body, 16*1024), &result) != nil || !result.Success || result.Action != expectedAction || !strings.EqualFold(result.Hostname, origin.Hostname()) {
+		if common.DecodeJsonBody(io.LimitReader(response.Body, 16*1024), &result) != nil || !result.Success || result.Action != expectedAction || !strings.EqualFold(result.Hostname, origin.Hostname()) {
 			reject()
 			return
 		}
-		if !claimTurnstileToken(c, token) {
+		if !claimTurnstileToken(c, siteKey, token) {
 			reject()
 			return
 		}
