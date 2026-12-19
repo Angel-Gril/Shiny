@@ -19,6 +19,7 @@ For commercial licensing, please contact support@quantumnous.com
 import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 
@@ -137,6 +138,16 @@ export function Turnstile({
       if (widgetId !== undefined) window.turnstile?.remove(widgetId)
     }
   }, [siteKey, action, attempt])
+
+  if (!siteKey) {
+    return (
+      <Alert variant='destructive'>
+        <AlertDescription>
+          {t('Turnstile is enabled but site key is empty.')}
+        </AlertDescription>
+      </Alert>
+    )
+  }
 
   return (
     <div className='w-full min-w-0'>

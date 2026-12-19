@@ -46,8 +46,6 @@ export function TelegramRegistration(props: {
   const { status } = useStatus()
   const verification = useTurnstile()
   const [agreed, setAgreed] = useState(false)
-  const [widgetKey, setWidgetKey] = useState(0)
-  const [expired, setExpired] = useState(false)
   const submitting = useRef(false)
   const registration = useQuery({
     queryKey: [
@@ -64,12 +62,15 @@ export function TelegramRegistration(props: {
     meta: { errorToast: false, errorRedirect: false },
   })
   const pending = registration.data
+  const [now, setNow] = useState(() => Date.now())
+  const expired = pending && pending.expires_at * 1000 <= now
   useEffect(() => {
     if (!pending) return
     const remaining = pending.expires_at * 1000 - Date.now()
-    setExpired(remaining <= 0)
-    if (remaining <= 0) return
-    const timeout = window.setTimeout(() => setExpired(true), remaining)
+    const timeout = window.setTimeout(
+      () => setNow(Date.now()),
+      Math.max(0, remaining)
+    )
     return () => window.clearTimeout(timeout)
   }, [pending])
   const requiresConsent = Boolean(
@@ -79,34 +80,33 @@ export function TelegramRegistration(props: {
     mutationFn: async () => {
       if (
         !pending ||
-        expired ||
+        pending.expires_at * 1000 <= Date.now() ||
         (requiresConsent && !agreed) ||
-        !verification.validateTurnstile()
+        !verification.turnstileReady
       ) {
         throw new AuthOperationError(
           'Telegram registration is unavailable. Start Telegram login again.'
         )
       }
+      const token = verification.consumeTurnstileToken()
+      if (token === null) return
       const result = await completeTelegramRegistration(
         pending.registration_id,
         pending.legal_version,
         !requiresConsent || agreed,
-        verification.turnstileToken
+        token
       )
       await props.onComplete(result)
     },
     retry: false,
     onSettled: () => {
       submitting.current = false
-      verification.setTurnstileToken('')
-      setWidgetKey((value) => value + 1)
     },
     meta: { errorToast: false, errorRedirect: false },
   })
   const reload = async () => {
     setAgreed(false)
-    verification.setTurnstileToken('')
-    setWidgetKey((value) => value + 1)
+    verification.resetTurnstile()
     createAccount.reset()
     await registration.refetch()
   }
@@ -157,10 +157,9 @@ export function TelegramRegistration(props: {
           >
             {verification.isTurnstileEnabled && (
               <Turnstile
-                key={widgetKey}
+                key={verification.turnstileWidgetKey}
                 action='signup'
-                siteKey={verification.turnstileSiteKey}
-                onVerify={verification.setTurnstileToken}
+                {...verification.turnstileProps}
               />
             )}
             <LegalConsent
@@ -176,8 +175,7 @@ export function TelegramRegistration(props: {
                 registration.isFetching ||
                 !status ||
                 (requiresConsent && !agreed) ||
-                (verification.isTurnstileEnabled &&
-                  !verification.turnstileToken)
+                !verification.turnstileReady
               }
             >
               {createAccount.isPending && <Spinner />}

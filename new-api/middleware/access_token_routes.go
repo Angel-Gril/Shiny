@@ -41,6 +41,18 @@ func accessTokenScopeRule(scope string) accessTokenRouteRule {
 // Casbin-guarded routes declare themselves through
 // DeclareAccessTokenPermissionRoute when they are registered.
 var accessTokenRouteRules = map[string]accessTokenRouteRule{
+	// Keep hosted payments limited to authenticated browser sessions.
+	"GET /api/option/payments/:provider/pending":        accessTokenSessionRule,
+	"POST /api/user/payments/:provider/amount":          accessTokenSessionRule,
+	"POST /api/user/payments/:provider/pay":             accessTokenSessionRule,
+	"POST /api/user/payments/:provider/check":           accessTokenSessionRule,
+	"GET /api/user/payments/:provider/orders/:trade_no": accessTokenSessionRule,
+	"GET /api/option/payments/hosted":                   accessTokenSessionRule,
+	"PUT /api/option/payments/hosted":                   accessTokenSessionRule,
+	"POST /api/option/payments/:provider/reconcile":     accessTokenSessionRule,
+	"GET /api/option/payments/operations":               accessTokenSessionRule,
+	"PUT /api/option/payments/operations":               accessTokenSessionRule,
+
 	// router/api-router.go: top level
 	"GET /api/models":                     accessTokenScopeRule("profile:read"),
 	"GET /api/status/test":                accessTokenScopeRule("log:read"),
@@ -252,6 +264,7 @@ var accessTokenRouteRules = map[string]accessTokenRouteRule{
 	"GET /api/log/export":                       accessTokenScopeRule("log:read"),
 	"GET /api/log/self/export":                  accessTokenScopeRule("usage:read"),
 	"GET /api/data/":                            accessTokenScopeRule("log:read"),
+	"GET /api/data/perf-metrics/summary":        accessTokenScopeRule("log:read"),
 	"GET /api/data/users":                       accessTokenScopeRule("log:read"),
 	"GET /api/data/self":                        accessTokenScopeRule("usage:read"),
 	"GET /api/data/flow":                        accessTokenScopeRule("log:read"),
@@ -284,6 +297,7 @@ var accessTokenRouteRules = map[string]accessTokenRouteRule{
 	"POST /api/models/sync_upstream":        accessTokenScopeRule("model:write"),
 	"POST /api/models/delete":               accessTokenScopeRule("model:write"),
 	"GET /api/models/missing":               accessTokenScopeRule("model:read"),
+	"GET /api/models/square_usage":          accessTokenScopeRule("log:read"),
 	"GET /api/models/":                      accessTokenScopeRule("model:read"),
 	"GET /api/models/search":                accessTokenScopeRule("model:read"),
 	"GET /api/models/:id":                   accessTokenScopeRule("model:read"),
