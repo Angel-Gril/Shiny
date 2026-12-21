@@ -1,6 +1,8 @@
 # 国模动态计费实施与维护
 
-采用 XKRelay 2026-11-04 公开标准数字作为管理员售价覆盖；保留本站分组倍率，人民币等值额度不除以汇率。缺少报价的通用 Flash 与两个 MiniMax 沿用已审阅的零猫标准数字。供应商采购成本与本站售价分开记录。
+2026-12-02 已按 [Bearlab 当前公开标准数字](https://bearlab.ai/pricing) 核对其国模渠道，修正 4 项现价、补齐 11 项缺价；详见 [本轮价格、例外与验收](pricing/bearlab-national-20261202.md) 和 [模型配置清单](pricing/bearlab-national-20261202.json)。保留本站分组倍率，人民币等值额度不除以汇率；采购成本与本站售价分别记录。未匹配的 `deepseek-v4-flash` 保留生产现价，`minimax-m3.1-flash` 仍未定价；旧参考文件并非整表生产快照。
+
+最初实施采用 XKRelay 2026-11-04 标准数字，部分缺少报价的型号保留当时审阅的零猫参考。后续单独发布的日期和来源优先于旧说明，历史请求不回算。
 
 2026-11-24 起，V4 Pro 改按 [DeepSeek 官方人民币价目](https://api-docs.deepseek.com/zh-cn/quick_start/pricing)：闲时输入/缓存读取/输出为 4.5/0.15/13.5，峰时为 9/0.3/27，单位为每百万 Token 的站内额度数字。覆盖 `deepseek-v4-pro`、`deepseek-v4-pro-0813`、`cn:deepseek-v4-pro`；继续使用原有 `deepseekPeak()` 日历和到达时刻锁价，保持分组倍率。此前复制 XKRelay 自定义 9/0.3/27 闲时价而得到的 18/0.6/54 峰时价不再采用。其他模型的参考来源不变，历史请求不重算。
 

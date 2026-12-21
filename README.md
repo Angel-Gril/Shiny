@@ -8,7 +8,7 @@ Shiny 的站点源码、New API 针对性修改与部署维护规范。该仓库
 - `new-api/`：基于 QuantumNous/new-api 的完整可构建源码与 Shiny 变更。保留上游 LICENSE、NOTICE 及原作者归属。
 - `cpa/`：CPA 官方内核版本、包摘要、配置示例、插件约束与升级验收。
 - `cpa-pro/`：CPA Manager Plus Full 的版本、服务和统一管理入口集成。
-- `ops/`：组件版本、配置示例与升级兼容检查。
+- `ops/`：组件版本、配置示例与升级兼容检查；国模价格来源和维护见 [国模计费说明](ops/NATIONAL_PRICING.md)。
 - `scripts/`：提交前敏感信息检查和维护辅助工具。
 
 New API、CPA 内核、CPA Manager Plus 和门户分别升级。CPA/CPAMP 使用官方发布二进制，本仓库只记录版本与集成，不复制 OAuth 凭据或维护一个未经需要的内核 fork。
